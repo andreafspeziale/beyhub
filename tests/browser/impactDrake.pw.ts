@@ -1,0 +1,214 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+const canvasLabel = 'Interactive 3D model of Impact Drake 9-60LR';
+const modelPath = '**/assets/beyblades/models/impact_drake_9_60LR.glb';
+
+const shot = (canvas: Locator) => canvas.screenshot({ style: 'canvas { box-shadow: none !important; }' });
+
+async function select(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Type a Beyblade' }).first().click();
+  await page.getByRole('option', { name: new RegExp(name) }).click();
+}
+
+async function open(page: Page) {
+  await page.goto('/compare');
+  await select(page, 'Impact Drake');
+  const canvas = page.getByLabel(canvasLabel).first();
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => canvas.evaluate((el) => (el as HTMLCanvasElement).width)).toBeGreaterThan(300);
+  return canvas;
+}
+
+test('loads on demand, renders both embedded maps, orbits, resets and stops at rest', async ({ page }, info) => {
+  const errors: string[] = [];
+  const models: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('request', (r) => { if (r.url().endsWith('.glb')) models.push(r.url()); });
+  await page.goto('/compare');
+  expect(models).toHaveLength(0);
+  await select(page, 'Impact Drake');
+  const canvas = page.getByLabel(canvasLabel);
+  await expect(canvas).toBeVisible();
+  await canvas.focus();
+  const start = await shot(canvas);
+  expect(start.equals(await shot(canvas))).toBe(true);
+  const coloured = await page.evaluate(async (bytes) => {
+    const image = await createImageBitmap(new Blob([Uint8Array.from(bytes)], { type: 'image/png' }));
+    const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const pixels = context.getImageData(0, 0, image.width, image.height).data;
+    let red = 0, blue = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (pixels[i] > 100 && pixels[i] > pixels[i+1] * 2 && pixels[i] > pixels[i+2] * 2) red++;
+      if (pixels[i+2] > 100 && pixels[i+2] > pixels[i] * 2) blue++;
+    }
+    image.close();
+    return { red, blue };
+  }, [...start]);
+  expect(coloured.red).toBeGreaterThan(500);
+  expect(coloured.blue).toBeGreaterThan(200);
+  expect(models.length).toBeGreaterThan(0);
+  // Decode the GLB's actual image buffer views, not stand-in test textures.
+  const pixels = await page.evaluate(async () => {
+    const response = await fetch('/assets/beyblades/models/impact_drake_9_60LR.glb');
+    const buffer = await response.arrayBuffer();
+    const length = new DataView(buffer).getUint32(12, true);
+    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 20, length)));
+    const sizes = [];
+    for (const im of json.images) {
+      const view = json.bufferViews[im.bufferView];
+      const blob = new Blob([buffer.slice(28 + length + view.byteOffset, 28 + length + view.byteOffset + view.byteLength)]);
+      const bitmap = await createImageBitmap(blob);
+      sizes.push([bitmap.width, bitmap.height]);
+      bitmap.close();
+    }
+    return sizes;
+  });
+  expect(pixels).toContainEqual([512, 512]);
+  expect(pixels).toContainEqual([128, 128]);
+
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 75, box.y + box.height / 2 - 35, { steps: 8 });
+  await page.mouse.up();
+  expect(start.equals(await shot(canvas))).toBe(false);
+  await page.getByRole('button', { name: 'Reset 3D view' }).click();
+  await canvas.focus();
+  expect(start.equals(await shot(canvas))).toBe(true);
+  await canvas.press('ArrowRight');
+  expect(start.equals(await shot(canvas))).toBe(false);
+  const spin = page.getByRole('button', { name: 'Spin', exact: true });
+  await spin.click();
+  await expect(spin).toHaveAttribute('aria-pressed', 'true');
+  const rotating = await shot(canvas);
+  expect(rotating.equals(await shot(canvas))).toBe(false);
+  await spin.click();
+  await expect(spin).toHaveAttribute('aria-pressed', 'false');
+  const stopped = await shot(canvas);
+  expect(stopped.equals(await shot(canvas))).toBe(true);
+  await page.getByRole('button', { name: 'Reset 3D view' }).click();
+  await page.screenshot({ path: info.outputPath('dark.png') });
+  await page.keyboard.press('Control+d');
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  await page.screenshot({ path: info.outputPath('light.png') });
+  await select(page, 'Sword Dran');
+  await expect(page.getByAltText('Sword Dran 3-60F')).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('enlarges, restores focus and survives repeated mounting without context errors', async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.text().includes('Too many active WebGL contexts')) errors.push(m.text()); });
+  const canvas = await open(page);
+  await canvas.focus();
+  const initial = await shot(canvas);
+  const enlarge = page.getByRole('button', { name: 'Enlarge 3D view' });
+  for (let i = 0; i < 3; i++) {
+    await enlarge.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel(canvasLabel)).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Enlarge 3D view' })).toHaveCount(0);
+    if (i === 0) {
+      const drawing = dialog.getByLabel(canvasLabel);
+      await drawing.focus();
+      await dialog.screenshot({ path: info.outputPath('studio.png') });
+      for (let n = 0; n < 6; n++) await drawing.press('ArrowUp');
+      await dialog.screenshot({ path: info.outputPath('top.png') });
+      for (let n = 0; n < 18; n++) await drawing.press('ArrowDown');
+      await dialog.screenshot({ path: info.outputPath('underside.png') });
+      const size = await drawing.evaluate((el) => {
+        const c = el as HTMLCanvasElement;
+        return c.width * c.height;
+      });
+      expect(size).toBeLessThanOrEqual(1_600_000);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(enlarge).toBeFocused();
+    await expect(page.locator('canvas')).toHaveCount(1);
+    await canvas.focus();
+    expect(initial.equals(await shot(canvas))).toBe(true);
+  }
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: 'Remove Impact Drake 9-60LR' }).click();
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await select(page, 'Impact Drake');
+    await expect(page.getByLabel(canvasLabel)).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('mobile touch orbits; the enlarged view fits the viewport', async ({ browser }, info) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
+    isMobile: true, hasTouch: true, reducedMotion: 'reduce',
+    baseURL: 'http://127.0.0.1:4178',
+  });
+  try {
+    const page = await context.newPage();
+    const canvas = await open(page);
+    const initial = await shot(canvas);
+    const box = (await canvas.boundingBox())!;
+    const cdp = await context.newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 65, y: y - 35 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    expect(initial.equals(await shot(canvas))).toBe(false);
+    await page.getByRole('button', { name: 'Enlarge 3D view' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByLabel(canvasLabel)).toBeVisible();
+    const bounds = (await dialog.boundingBox())!;
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+    expect(bounds.height).toBeLessThanOrEqual(844);
+    await dialog.screenshot({ path: info.outputPath('mobile.png') });
+  } finally { await context.close(); }
+});
+
+test('returns to the catalogue photo on HTTP failure or WebGL context loss', async ({ page }) => {
+  await page.route(modelPath, (route) => route.fulfill({ status: 503, body: 'Unavailable' }));
+  await page.goto('/compare');
+  await select(page, 'Impact Drake');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.getByAltText('Impact Drake 9-60LR')).toBeVisible();
+  await page.unroute(modelPath);
+  const canvas = await open(page);
+  await canvas.evaluate((el) => (el as HTMLCanvasElement).getContext('webgl2')!
+    .getExtension('WEBGL_lose_context')!.loseContext());
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.getByAltText('Impact Drake 9-60LR')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Spin', exact: true })).toHaveCount(0);
+});
+
+test('does not render continuously when still or when scrolled out of view', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements = function (...args) {
+      const canvas = this.canvas as HTMLCanvasElement;
+      canvas.dataset.draws = String(Number(canvas.dataset.draws || 0) + 1);
+      return original.apply(this, args);
+    };
+  });
+  const canvas = await open(page);
+  const calls = () => canvas.getAttribute('data-draws');
+  await expect.poll(calls).not.toBeNull();
+  await page.waitForTimeout(120);
+  const still = await calls();
+  await page.waitForTimeout(160);
+  expect(await calls()).toBe(still);
+  await page.getByRole('button', { name: 'Spin', exact: true }).click();
+  await expect.poll(calls).not.toBe(still);
+  await page.addStyleTag({ content: 'body::after {content:"";display:block;height:2000px}' });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.waitForTimeout(150);
+  const hidden = await calls();
+  await page.waitForTimeout(200);
+  expect(await calls()).toBe(hidden);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(calls).not.toBe(hidden);
+});

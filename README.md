@@ -91,9 +91,9 @@ beyhub/
 
 ## Impact Drake 3D study
 
-Select **Impact Drake 9-60LR** in Compare. Its model is loaded on demand from `public/assets/beyblades/models/impact_drake_9_60LR.glb`; the photo remains the fallback. The GLB contains separate `Blade`, `Ratchet`, and `Bit` nodes. Regenerate it with `bun scripts/build-impact-drake.mjs`.
+Select **Impact Drake 9-60LR** in Compare. The on-demand model has a rebuilt swept casting, rubber inserts, a redrawn chip and detailed 9-60 / Low Rush parts. Drag, use the arrow keys or touch to orbit; **Spin**, **Reset** and **Enlarge** let you inspect it. The catalogue photo remains the fallback. Other Beyblades and all stats are unchanged.
 
-This is a visual reconstruction: the blade footprint and bit proportions use [Kyoganken's measurements](https://kyoganken.sakura.ne.jp/beyx/weight1.htm), with shapes checked against the [Takara Tomy UX-11 gallery](https://beyblade.takaratomy.co.jp/beyblade-x/lineup/ux11.html) and [photos of the disassembled toy](https://okuyama3093.com/beyblade-impactdrake-review/). The assembled height is estimated and the centre emblem is a placeholder drawn for this study. No reference photos are embedded in the GLB.
+Regenerate the self-contained GLB with `bun run model:build`. See [the model notes, before/after and references](docs/impact-drake/README.md) for its sources, approximations and browser checks. This is a reference-built illustration, not an exact scan or an official model.
 
 ## Beyblade Data
 

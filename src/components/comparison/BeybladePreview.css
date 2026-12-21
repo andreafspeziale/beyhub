@@ -1,14 +1,14 @@
 .beyblade-preview-stage {
-  --studio-glow: #f9f7f5;
-  --studio-wall: #e3dedf;
-  --studio-floor: #d1cbd0;
+  --studio-glow: #f5f6f8;
+  --studio-wall: #e4e6eb;
+  --studio-floor: #c8ced9;
   background:
-    radial-gradient(ellipse at 48% 33%, var(--studio-glow), transparent 73%),
-    linear-gradient(175deg, var(--studio-wall) 0 54%, var(--studio-floor) 100%);
+    radial-gradient(ellipse at 45% 28%, var(--studio-glow), transparent 72%),
+    linear-gradient(155deg, var(--studio-wall), var(--studio-floor));
 }
 
 .dark .beyblade-preview-stage {
-  --studio-glow: #45414e;
-  --studio-wall: #292733;
-  --studio-floor: #1d1b23;
+  --studio-glow: #343b4b;
+  --studio-wall: #202630;
+  --studio-floor: #11141c;
 }
