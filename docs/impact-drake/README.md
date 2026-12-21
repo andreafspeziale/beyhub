@@ -8,9 +8,9 @@ Each renderer’s initial view, captured at the same review size against the sam
 
 ## Try it
 
-In **Compare**, select **Impact Drake 9-60LR**. Drag, use touch or focus the canvas and use the arrow keys. **Spin** turns slowly enough to inspect the surfaces; **Reset** stops it and restores the camera. **Enlarge** opens the same renderer in a focus-managed dialog; Escape closes it. No autoplay, no external image/lighting requests. A failed download or unavailable/lost WebGL context falls back to the catalogue photo.
+In **Compare**, select **Impact Drake 9-60LR**. Drag, use touch or focus the canvas and use the arrow keys. The model rotates slowly on load unless the system requests reduced motion. The floating **Play/Pause** control stops or starts rotation; **Reset** stops it and restores the camera. There is no expanded view or visible instruction overlay. No external image/lighting requests. A failed download or unavailable/lost WebGL context falls back to the catalogue photo.
 
-The viewer stops drawing at rest, while offscreen, in a hidden tab, and behind the enlarged view. The drawing buffer is capped at 1.6 million pixels. The metre-scale GLB is about 1.13 MiB, with separate `Blade`, `Ratchet` and `Bit` nodes. Three.js is loaded on demand. The cast-zinc normal tile and the 512px chip print are embedded in the asset.
+The viewer stops drawing at rest, while offscreen or in a hidden tab. The drawing buffer is capped at 1.6 million pixels. The metre-scale GLB is about 1.13 MiB, with separate `Blade`, `Ratchet` and `Bit` nodes. Three.js is loaded on demand. The cast-zinc normal tile and the 512px chip print are embedded in the asset.
 
 ## References and limits
 
@@ -36,6 +36,6 @@ bun run test:browser
 
 Model construction lives in `scripts/build-impact-drake.mjs`, with local loft/fillet helpers and the offline shading bake in `scripts/impact-drake/`. `three-mesh-bvh` is build-only, not part of the browser bundle. The committed PNGs are build inputs, so GLB regeneration needs no browser, image tooling or network. Regeneration was checked for byte-identical output.
 
-The geometry tests check scale, spindle centring, exposed bit length, real windows, gear contacts, finite normals/indices, a triangle/file-size budget and embedded PNG headers. Chromium tests additionally decode both images, check nonblank colour output, drag/keyboard/touch, spin/reset, themes, dialog focus, repeated mounts, offscreen rendering and photo fallback. The suite starts its own Vite server on **127.0.0.1:4178** and refuses an occupied port; it does not attach to a running development session. Review screenshots and failure traces are written to `test-results/` (gitignored).
+The geometry tests check scale, spindle centring, exposed bit length, real windows, gear contacts, finite normals/indices, a triangle/file-size budget and embedded PNG headers. Chromium tests additionally decode both images, check nonblank colour output, drag/keyboard/touch, autoplay/pause/reset, reduced motion, themes, repeated mounts, offscreen rendering and photo fallback. The suite starts its own Vite server on **127.0.0.1:4178** and refuses an occupied port; it does not attach to a running development session. Failure screenshots and traces are written to `test-results/` (gitignored).
 
 Browser checks use software WebGL for reproducibility. They do **not** measure frame rate on a physical phone or certify Safari/Firefox. The existing Vite warning about the large lazy Three.js chunk is still present.

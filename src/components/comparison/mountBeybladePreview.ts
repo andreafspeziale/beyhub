@@ -172,10 +172,9 @@ function createStage(canvas: HTMLCanvasElement, asset: Group) {
 
     let previousTime: number | undefined;
     let spinning = false;
-    let active = true;
     let inView = true;
     function requestRender() {
-      if (!disposed && active && inView && !document.hidden && !frame) {
+      if (!disposed && inView && !document.hidden && !frame) {
         frame = requestAnimationFrame(render);
       }
     }
@@ -263,10 +262,6 @@ function createStage(canvas: HTMLCanvasElement, asset: Group) {
         spinning = value;
         previousTime = undefined;
         requestRender();
-      },
-      setActive(value: boolean) {
-        active = value;
-        visibilityChanged();
       },
       reset() {
         const damping = controls.enableDamping;

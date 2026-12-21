@@ -1,34 +1,18 @@
-import { Expand, RotateCcw, RotateCw, Square } from 'lucide-react';
+import { Focus, Pause, Play } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ImageWithFallback } from '@/components/common/ImageWithFallback';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
 import type { Beyblade } from '@/types/beyblade';
 import type { mountBeybladePreview } from './mountBeybladePreview';
 import './BeybladePreview.css';
 
 type Preview = Awaited<ReturnType<typeof mountBeybladePreview>>;
 
-export function BeybladePreview({
-  beyblade,
-  modelSrc,
-  expanded = false,
-}: {
-  beyblade: Beyblade;
-  modelSrc: string;
-  expanded?: boolean;
-}) {
+export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; modelSrc: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const preview = useRef<Preview | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
   const [spinning, setSpinning] = useState(false);
-  const [open, setOpen] = useState(false);
   const hint = useId();
 
   useEffect(() => {
@@ -38,9 +22,17 @@ export function BeybladePreview({
     }
     const controller = new AbortController();
     const { signal } = controller;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    function pauseForReducedMotion() {
+      if (reducedMotion.matches) {
+        preview.current?.setSpinning(false);
+        setSpinning(false);
+      }
+    }
     function dispose() {
       controller.abort();
+      reducedMotion.removeEventListener('change', pauseForReducedMotion);
       preview.current?.dispose();
       preview.current = null;
     }
@@ -49,6 +41,7 @@ export function BeybladePreview({
       dispose();
       setStatus('unavailable');
     }
+    reducedMotion.addEventListener('change', pauseForReducedMotion);
     canvas.addEventListener('webglcontextlost', fallback);
     void import('./mountBeybladePreview')
       .then(({ mountBeybladePreview: mount }) => mount(canvas, modelSrc, signal))
@@ -58,6 +51,9 @@ export function BeybladePreview({
           return;
         }
         preview.current = mounted;
+        const autoplay = !reducedMotion.matches;
+        mounted.setSpinning(autoplay);
+        setSpinning(autoplay);
         setStatus('ready');
       })
       .catch(() => {
@@ -77,7 +73,7 @@ export function BeybladePreview({
       src={beyblade.image}
       alt={beyblade.name}
       name={beyblade.name}
-      className={expanded ? 'h-[60dvh] w-full' : 'h-48 w-full'}
+      className="h-48 w-full"
     />
   );
   if (status === 'unavailable') {
@@ -86,91 +82,55 @@ export function BeybladePreview({
 
   const ready = status === 'ready';
   return (
-    <div className="w-full min-w-0">
-      <div
-        className="beyblade-preview-stage relative isolate overflow-hidden rounded-lg border"
-        style={{ height: expanded ? 'min(68dvh, 720px)' : 'clamp(240px, 65vw, 288px)' }}
-      >
-        {!ready && <div className="absolute inset-0 grid place-items-center">{photo}</div>}
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 block size-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
-          hidden={!ready}
-          tabIndex={ready ? 0 : undefined}
-          aria-label={`Interactive 3D model of ${beyblade.name}`}
-          aria-describedby={hint}
-        />
-        {ready && (
-          <span className="pointer-events-none absolute top-3 left-3 rounded-full border bg-background/80 px-2.5 py-1 text-[10px] font-semibold tracking-widest text-foreground uppercase">
-            3D · Studio
-          </span>
-        )}
-      </div>
+    <div className="beyblade-preview-stage relative isolate w-full min-w-0 overflow-hidden rounded-lg border">
+      {!ready && <div className="absolute inset-0 grid place-items-center">{photo}</div>}
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-x-0 top-0 block h-[calc(100%-3.5rem)] w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
+        hidden={!ready}
+        tabIndex={ready ? 0 : undefined}
+        aria-label={`Interactive 3D model of ${beyblade.name}`}
+        aria-describedby={hint}
+      />
+      <p id={hint} className="sr-only">
+        Drag or use arrow keys to rotate. Pause stops the rotation; Reset restores the initial view.
+      </p>
       {ready && (
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-          <p id={hint} className="text-xs text-muted-foreground">
-            Drag or use arrow keys
-          </p>
-          <div className="ml-auto flex gap-1.5">
-            {!expanded && (
-              <Dialog
-                open={open}
-                onOpenChange={(value) => {
-                  setOpen(value);
-                  preview.current?.setActive(!value);
-                }}
-              >
-                <DialogTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    aria-label="Enlarge 3D view"
-                    title="Enlarge 3D view"
-                  >
-                    <Expand aria-hidden="true" />
-                  </Button>
-                </DialogTrigger>
-                <DialogContent className="max-h-[95dvh] overflow-y-auto p-4 sm:max-w-4xl">
-                  <div className="pr-8">
-                    <DialogTitle>{beyblade.name}</DialogTitle>
-                    <DialogDescription className="mt-2">
-                      Reference-built model · {beyblade.bladeName} / {beyblade.ratchetName} /{' '}
-                      {beyblade.bitName}
-                    </DialogDescription>
-                  </div>
-                  <BeybladePreview beyblade={beyblade} modelSrc={modelSrc} expanded />
-                </DialogContent>
-              </Dialog>
+        <fieldset aria-label="3D view controls" className="beyblade-preview-controls">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={spinning ? 'Pause rotation' : 'Start rotation'}
+            title={spinning ? 'Pause rotation' : 'Start rotation'}
+            onClick={() => {
+              preview.current?.setSpinning(!spinning);
+              setSpinning(!spinning);
+            }}
+          >
+            {spinning ? (
+              <Pause aria-hidden="true" fill="currentColor" />
+            ) : (
+              <Play aria-hidden="true" fill="currentColor" />
             )}
-            <Button
-              type="button"
-              variant={spinning ? 'secondary' : 'outline'}
-              size="sm"
-              aria-pressed={spinning}
-              onClick={() => {
-                preview.current?.setSpinning(!spinning);
-                setSpinning(!spinning);
-              }}
-            >
-              {spinning ? <Square aria-hidden="true" /> : <RotateCw aria-hidden="true" />} Spin
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon-sm"
-              aria-label="Reset 3D view"
-              title="Reset 3D view"
-              onClick={() => {
-                preview.current?.setSpinning(false);
-                preview.current?.reset();
-                setSpinning(false);
-              }}
-            >
-              <RotateCcw aria-hidden="true" />
-            </Button>
-          </div>
-        </div>
+            {spinning ? 'Pause' : 'Play'}
+          </Button>
+          <span aria-hidden="true" className="h-4 w-px bg-border" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label="Reset 3D view"
+            title="Reset 3D view"
+            onClick={() => {
+              preview.current?.setSpinning(false);
+              preview.current?.reset();
+              setSpinning(false);
+            }}
+          >
+            <Focus aria-hidden="true" /> Reset
+          </Button>
+        </fieldset>
       )}
     </div>
   );

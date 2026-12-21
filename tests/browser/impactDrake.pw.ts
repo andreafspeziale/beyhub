@@ -19,7 +19,7 @@ async function open(page: Page) {
   return canvas;
 }
 
-test('loads on demand, renders both embedded maps, orbits, resets and stops at rest', async ({ page }, info) => {
+test('loads on demand, respects reduced motion, orbits and resets', async ({ page }) => {
   const errors: string[] = [];
   const models: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -30,6 +30,8 @@ test('loads on demand, renders both embedded maps, orbits, resets and stops at r
   await select(page, 'Impact Drake');
   const canvas = page.getByLabel(canvasLabel);
   await expect(canvas).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start rotation' })).toBeVisible();
+  await expect.poll(() => canvas.evaluate((el) => (el as HTMLCanvasElement).width)).toBeGreaterThan(300);
   await canvas.focus();
   const start = await shot(canvas);
   expect(start.equals(await shot(canvas))).toBe(true);
@@ -79,70 +81,63 @@ test('loads on demand, renders both embedded maps, orbits, resets and stops at r
   expect(start.equals(await shot(canvas))).toBe(true);
   await canvas.press('ArrowRight');
   expect(start.equals(await shot(canvas))).toBe(false);
-  const spin = page.getByRole('button', { name: 'Spin', exact: true });
-  await spin.click();
-  await expect(spin).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Start rotation' }).click();
+  await expect(page.getByRole('button', { name: 'Pause rotation' })).toBeVisible();
   const rotating = await shot(canvas);
   expect(rotating.equals(await shot(canvas))).toBe(false);
-  await spin.click();
-  await expect(spin).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Pause rotation' }).click();
   const stopped = await shot(canvas);
   expect(stopped.equals(await shot(canvas))).toBe(true);
   await page.getByRole('button', { name: 'Reset 3D view' }).click();
-  await page.screenshot({ path: info.outputPath('dark.png') });
   await page.keyboard.press('Control+d');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
-  await page.screenshot({ path: info.outputPath('light.png') });
   await select(page, 'Sword Dran');
   await expect(page.getByAltText('Sword Dran 3-60F')).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
-test('enlarges, restores focus and survives repeated mounting without context errors', async ({ page }, info) => {
+test('autoplays, pauses, honours live motion preferences and remounts cleanly', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.text().includes('Too many active WebGL contexts')) errors.push(m.text()); });
   const canvas = await open(page);
-  await canvas.focus();
-  const initial = await shot(canvas);
-  const enlarge = page.getByRole('button', { name: 'Enlarge 3D view' });
-  for (let i = 0; i < 3; i++) {
-    await enlarge.click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel(canvasLabel)).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Enlarge 3D view' })).toHaveCount(0);
-    if (i === 0) {
-      const drawing = dialog.getByLabel(canvasLabel);
-      await drawing.focus();
-      await dialog.screenshot({ path: info.outputPath('studio.png') });
-      for (let n = 0; n < 6; n++) await drawing.press('ArrowUp');
-      await dialog.screenshot({ path: info.outputPath('top.png') });
-      for (let n = 0; n < 18; n++) await drawing.press('ArrowDown');
-      await dialog.screenshot({ path: info.outputPath('underside.png') });
-      const size = await drawing.evaluate((el) => {
-        const c = el as HTMLCanvasElement;
-        return c.width * c.height;
-      });
-      expect(size).toBeLessThanOrEqual(1_600_000);
-    }
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(enlarge).toBeFocused();
-    await expect(page.locator('canvas')).toHaveCount(1);
-    await canvas.focus();
-    expect(initial.equals(await shot(canvas))).toBe(true);
-  }
+  const pause = page.getByRole('button', { name: 'Pause rotation' });
+  const play = page.getByRole('button', { name: 'Start rotation' });
+  await expect(pause).toBeVisible();
+  const moving = await shot(canvas);
+  expect(moving.equals(await shot(canvas))).toBe(false);
+  await expect(page.getByRole('button', { name: 'Enlarge 3D view' })).toHaveCount(0);
+  await expect(page.locator('.beyblade-preview-stage')).not.toContainText('3D · Studio');
+  await expect(page.getByRole('group', { name: '3D view controls' }).getByRole('button')).toHaveCount(2);
+  await pause.click();
+  const still = await shot(canvas);
+  expect(still.equals(await shot(canvas))).toBe(true);
+  await play.click();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(play).toBeVisible();
+  const reduced = await shot(canvas);
+  expect(reduced.equals(await shot(canvas))).toBe(true);
+  // Opting back into motion must not undo an explicit pause.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(play).toBeVisible();
+  await play.click();
+  await page.getByRole('button', { name: 'Reset 3D view' }).click();
+  await expect(play).toBeVisible();
+  const reset = await shot(canvas);
+  expect(reset.equals(await shot(canvas))).toBe(true);
   for (let i = 0; i < 3; i++) {
     await page.getByRole('button', { name: 'Remove Impact Drake 9-60LR' }).click();
     await expect(page.locator('canvas')).toHaveCount(0);
     await select(page, 'Impact Drake');
-    await expect(page.getByLabel(canvasLabel)).toBeVisible();
+    await expect(canvas).toBeVisible();
+    await expect(pause).toBeVisible();
   }
   expect(errors).toEqual([]);
 });
 
-test('mobile touch orbits; the enlarged view fits the viewport', async ({ browser }, info) => {
+test('mobile touch orbits; the control dock fits without covering the canvas', async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
     isMobile: true, hasTouch: true, reducedMotion: 'reduce',
@@ -159,14 +154,16 @@ test('mobile touch orbits; the enlarged view fits the viewport', async ({ browse
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 65, y: y - 35 }] });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     expect(initial.equals(await shot(canvas))).toBe(false);
-    await page.getByRole('button', { name: 'Enlarge 3D view' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByLabel(canvasLabel)).toBeVisible();
-    const bounds = (await dialog.boundingBox())!;
+    const controls = page.getByRole('group', { name: '3D view controls' });
+    const bounds = (await controls.boundingBox())!;
+    const surface = (await canvas.boundingBox())!;
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
-    expect(bounds.height).toBeLessThanOrEqual(844);
-    await dialog.screenshot({ path: info.outputPath('mobile.png') });
+    expect(bounds.y).toBeGreaterThanOrEqual(surface.y + surface.height - 4);
+    await page.getByRole('button', { name: 'Start rotation' }).tap();
+    await expect(page.getByRole('button', { name: 'Pause rotation' })).toBeVisible();
+    await page.getByRole('button', { name: 'Reset 3D view' }).tap();
+    await expect(page.getByRole('button', { name: 'Start rotation' })).toBeVisible();
   } finally { await context.close(); }
 });
 
@@ -182,7 +179,7 @@ test('returns to the catalogue photo on HTTP failure or WebGL context loss', asy
     .getExtension('WEBGL_lose_context')!.loseContext());
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByAltText('Impact Drake 9-60LR')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Spin', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: '3D view controls' })).toHaveCount(0);
 });
 
 test('does not render continuously when still or when scrolled out of view', async ({ page }) => {
@@ -201,7 +198,7 @@ test('does not render continuously when still or when scrolled out of view', asy
   const still = await calls();
   await page.waitForTimeout(160);
   expect(await calls()).toBe(still);
-  await page.getByRole('button', { name: 'Spin', exact: true }).click();
+  await page.getByRole('button', { name: 'Start rotation' }).click();
   await expect.poll(calls).not.toBe(still);
   await page.addStyleTag({ content: 'body::after {content:"";display:block;height:2000px}' });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

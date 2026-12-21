@@ -2,6 +2,7 @@
   --studio-glow: #f5f6f8;
   --studio-wall: #e4e6eb;
   --studio-floor: #c8ced9;
+  height: clamp(280px, 74vw, 320px);
   background:
     radial-gradient(ellipse at 45% 28%, var(--studio-glow), transparent 72%),
     linear-gradient(155deg, var(--studio-wall), var(--studio-floor));
@@ -11,4 +12,29 @@
   --studio-glow: #343b4b;
   --studio-wall: #202630;
   --studio-floor: #11141c;
+}
+
+.beyblade-preview-controls {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border: 1px solid color-mix(in srgb, var(--foreground) 12%, transparent);
+  border-radius: 999px;
+  background:
+    linear-gradient(180deg, #ffffff0d, transparent),
+    color-mix(in srgb, var(--background) 82%, transparent);
+  box-shadow: 0 7px 20px #00000024, 0 1px 3px #00000012, inset 0 1px 0 #ffffff1a;
+  backdrop-filter: blur(12px);
+}
+
+.beyblade-preview-controls [data-slot="button"] {
+  min-width: 5.25rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
 }

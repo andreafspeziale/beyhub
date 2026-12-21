@@ -91,7 +91,7 @@ beyhub/
 
 ## Impact Drake 3D study
 
-Select **Impact Drake 9-60LR** in Compare. The on-demand model has a rebuilt swept casting, rubber inserts, a redrawn chip and detailed 9-60 / Low Rush parts. Drag, use the arrow keys or touch to orbit; **Spin**, **Reset** and **Enlarge** let you inspect it. The catalogue photo remains the fallback. Other Beyblades and all stats are unchanged.
+Select **Impact Drake 9-60LR** in Compare. The on-demand model has a rebuilt swept casting, rubber inserts, a redrawn chip and detailed 9-60 / Low Rush parts. It rotates automatically unless reduced motion is preferred. Drag, use the arrow keys or touch to orbit; the in-scene **Play/Pause** and **Reset** controls let you inspect it. The catalogue photo remains the fallback. Other Beyblades and all stats are unchanged.
 
 Regenerate the self-contained GLB with `bun run model:build`. See [the model notes, before/after and references](docs/impact-drake/README.md) for its sources, approximations and browser checks. This is a reference-built illustration, not an exact scan or an official model.
 
