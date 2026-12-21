@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { TYPE_COLORS, TYPE_ICONS } from '@/constants/beyblade.constants';
 import type { Beyblade, TotalStats } from '@/types/beyblade';
 import { calculateTotalStats } from '@/utils/calculations';
+import { BeybladePreview } from './BeybladePreview';
 import { StatBar } from './StatBar';
 
 interface BeybladeCardProps {
@@ -85,12 +86,17 @@ export function BeybladeCard({ beyblade, comparisonBeyblade, onRemove }: Beyblad
         </div>
 
         <div className="flex justify-center">
-          <ImageWithFallback
-            src={beyblade.image}
-            alt={beyblade.name}
-            name={beyblade.name}
-            className="w-full h-48"
-          />
+          {/* shortcut: one fictional viewer study; switch to per-model assets when references are ready. */}
+          {beyblade.id === 'impact_drake_9_60LR' ? (
+            <BeybladePreview beyblade={beyblade} />
+          ) : (
+            <ImageWithFallback
+              src={beyblade.image}
+              alt={beyblade.name}
+              name={beyblade.name}
+              className="w-full h-48"
+            />
+          )}
         </div>
 
         <TotalStatsDisplay stats={totalStats} comparisonStats={comparisonTotalStats} />
