@@ -89,6 +89,12 @@ beyhub/
 │   └── App.tsx              # Main app component
 ```
 
+## Impact Drake 3D study
+
+Select **Impact Drake 9-60LR** in Compare. Its model is loaded on demand from `public/assets/beyblades/models/impact_drake_9_60LR.glb`; the photo remains the fallback. The GLB contains separate `Blade`, `Ratchet`, and `Bit` nodes. Regenerate it with `bun scripts/build-impact-drake.mjs`.
+
+This is a visual reconstruction: the blade footprint and bit proportions use [Kyoganken's measurements](https://kyoganken.sakura.ne.jp/beyx/weight1.htm), with shapes checked against the [Takara Tomy UX-11 gallery](https://beyblade.takaratomy.co.jp/beyblade-x/lineup/ux11.html) and [photos of the disassembled toy](https://okuyama3093.com/beyblade-impactdrake-review/). The assembled height is estimated and the centre emblem is a placeholder drawn for this study. No reference photos are embedded in the GLB.
+
 ## Beyblade Data
 
 ### JSON Structure

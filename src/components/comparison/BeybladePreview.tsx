@@ -6,9 +6,9 @@ import type { Beyblade } from '@/types/beyblade';
 import type { mountBeybladePreview } from './mountBeybladePreview';
 import './BeybladePreview.css';
 
-type Preview = ReturnType<typeof mountBeybladePreview>;
+type Preview = Awaited<ReturnType<typeof mountBeybladePreview>>;
 
-export function BeybladePreview({ beyblade }: { beyblade: Beyblade }) {
+export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; modelSrc: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const preview = useRef<Preview | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -20,35 +20,40 @@ export function BeybladePreview({ beyblade }: { beyblade: Beyblade }) {
     if (!canvas) {
       return;
     }
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
 
-    function fallback() {
+    function dispose() {
+      controller.abort();
       preview.current?.dispose();
       preview.current = null;
+    }
+    function fallback() {
+      dispose();
       setStatus('unavailable');
     }
     canvas.addEventListener('webglcontextlost', fallback);
     void import('./mountBeybladePreview')
-      .then(({ mountBeybladePreview: mount }) => {
-        if (!active) {
+      .then(({ mountBeybladePreview: mount }) => mount(canvas, modelSrc, signal))
+      .then((mounted) => {
+        if (signal.aborted) {
+          mounted.dispose();
           return;
         }
-        preview.current = mount(canvas);
+        preview.current = mounted;
         setStatus('ready');
       })
       .catch(() => {
-        if (active) {
+        if (!signal.aborted) {
           fallback();
         }
       });
 
     return () => {
-      active = false;
       canvas.removeEventListener('webglcontextlost', fallback);
-      preview.current?.dispose();
-      preview.current = null;
+      dispose();
     };
-  }, []);
+  }, [modelSrc]);
 
   const photo = (
     <ImageWithFallback
@@ -84,7 +89,7 @@ export function BeybladePreview({ beyblade }: { beyblade: Beyblade }) {
       {ready && (
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <p id={hint} className="text-xs text-muted-foreground">
-            Fictional model · Drag or use arrow keys
+            Model study · Drag or use arrow keys
           </p>
           <div className="ml-auto flex gap-1.5">
             <Button

@@ -3,6 +3,7 @@ import {
   type BufferGeometry,
   CanvasTexture,
   DirectionalLight,
+  Group,
   HemisphereLight,
   type Material,
   Mesh,
@@ -12,11 +13,12 @@ import {
   PMREMGenerator,
   RingGeometry,
   Scene,
+  Texture,
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { makePrototypeBeyblade } from './prototypeBeyblade';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 function makeStageFloor() {
   const canvas = document.createElement('canvas');
@@ -44,18 +46,69 @@ function makeStageFloor() {
   shadow.rotation.x = guide.rotation.x = -Math.PI / 2;
   shadow.position.y = -1.02;
   guide.position.y = -1.03;
-  return { shadow, guide, texture };
+  return { shadow, guide };
 }
 
-export function mountBeybladePreview(canvas: HTMLCanvasElement) {
+function disposeMeshes(root: Group | Scene) {
+  const geometries = new Set<BufferGeometry>();
+  const materials = new Set<Material>();
+  const textures = new Set<Texture>();
+  root.traverse((object) => {
+    if (object instanceof Mesh) {
+      geometries.add(object.geometry);
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        materials.add(material);
+      }
+    }
+  });
+  for (const geometry of geometries) {
+    geometry.dispose();
+  }
+  for (const material of materials) {
+    for (const value of Object.values(material)) {
+      if (value instanceof Texture) {
+        textures.add(value);
+      }
+    }
+    material.dispose();
+  }
+  for (const texture of textures) {
+    texture.dispose();
+  }
+}
+
+export async function mountBeybladePreview(
+  canvas: HTMLCanvasElement,
+  src: string,
+  signal: AbortSignal,
+) {
+  const response = await fetch(src, { signal });
+  if (!response.ok) {
+    throw new Error(`Beyblade model could not be loaded: ${response.status}`);
+  }
+  const { scene: asset } = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
+  try {
+    signal.throwIfAborted();
+    return createStage(canvas, asset);
+  } catch (error) {
+    disposeMeshes(asset);
+    throw error;
+  }
+}
+
+function createStage(canvas: HTMLCanvasElement, asset: Group) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.0;
 
   const scene = new Scene();
-  const model = makePrototypeBeyblade();
-  const { shadow, guide, texture } = makeStageFloor();
+  const model = new Group();
+  // Enlarge the metre-scale asset without shifting its horizontal spin axis.
+  asset.scale.setScalar(52);
+  asset.position.y = 0.27;
+  model.add(asset);
+  const { shadow, guide } = makeStageFloor();
   const studio = new RoomEnvironment();
   const pmrem = new PMREMGenerator(renderer);
   const environment = pmrem.fromScene(studio, 0.04);
@@ -69,9 +122,9 @@ export function mountBeybladePreview(canvas: HTMLCanvasElement) {
   model.rotation.y = 0.28;
 
   const camera = new OrthographicCamera(-2, 2, 2, -2, 0.1, 20);
-  camera.position.set(3.5, 2.0, 4.6);
+  camera.position.set(3.5, 2.8, 4.6);
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, -0.21, 0);
+  controls.target.set(0, -0.12, 0);
   controls.enablePan = false;
   controls.enableZoom = false;
   controls.enableDamping = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -167,25 +220,7 @@ export function mountBeybladePreview(canvas: HTMLCanvasElement) {
       canvas.removeEventListener('keydown', onKeyDown);
       controls.removeEventListener('change', requestRender);
       controls.dispose();
-      const geometries = new Set<BufferGeometry>();
-      const materials = new Set<Material>();
-      scene.traverse((object) => {
-        if (object instanceof Mesh) {
-          geometries.add(object.geometry);
-          for (const material of Array.isArray(object.material)
-            ? object.material
-            : [object.material]) {
-            materials.add(material);
-          }
-        }
-      });
-      for (const geometry of geometries) {
-        geometry.dispose();
-      }
-      for (const material of materials) {
-        material.dispose();
-      }
-      texture.dispose();
+      disposeMeshes(scene);
       environment.dispose();
       renderer.dispose();
     },
