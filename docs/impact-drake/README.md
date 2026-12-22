@@ -8,9 +8,15 @@ Each renderer’s initial view, captured at the same review size against the sam
 
 ## Try it
 
-In **Compare**, select **Impact Drake 9-60LR**. Drag, use touch or focus the canvas and use the arrow keys. The model rotates slowly on load unless the system requests reduced motion. The floating **Play/Pause** control stops or starts rotation; **Reset** stops it and restores the camera. There is no expanded view or visible instruction overlay. No external image/lighting requests. A failed download or unavailable/lost WebGL context falls back to the catalogue photo.
+In **Compare**, select **Impact Drake 9-60LR**. Drag, use touch or focus the canvas and use the arrow keys. The model rotates slowly on load unless the system requests reduced motion. The floating **Play/Pause** control stops or starts rotation; **Reset** stops it and restores the camera. A small **3D** tag identifies the interactive preview; there is no expanded view or visible instruction text. No external image/lighting requests. A failed download or unavailable/lost WebGL context falls back to the catalogue photo.
 
 The viewer stops drawing at rest, while offscreen or in a hidden tab. The drawing buffer is capped at 1.6 million pixels. The metre-scale GLB is about 1.13 MiB, with separate `Blade`, `Ratchet` and `Bit` nodes. Three.js is loaded on demand. The cast-zinc normal tile and the 512px chip print are embedded in the asset.
+
+## Temporary control alternatives
+
+Open `/preview-controls` to switch between **A–E** on the same live card: standard buttons below the scene, icon-only corner controls, a compact segmented control, an integrated footer, or header controls. Theme, model, camera and canvas dimensions stay consistent. `?variant=a` through `?variant=e` can be linked directly. Compare keeps its current controls until a choice is made.
+
+To consolidate, move only the chosen CSS from `src/pages/preview-controls/preview-controls.css` into `BeybladePreview.css`, then remove the `src/pages/preview-controls/` folder, its import/route in `App.tsx`, and `tests/browser/previewControls.pw.ts`. No duplicate renderer or model is involved.
 
 ## References and limits
 

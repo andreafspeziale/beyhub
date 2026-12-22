@@ -82,16 +82,23 @@ export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; mo
 
   const ready = status === 'ready';
   return (
-    <div className="beyblade-preview-stage relative isolate w-full min-w-0 overflow-hidden rounded-lg border">
-      {!ready && <div className="absolute inset-0 grid place-items-center">{photo}</div>}
-      <canvas
-        ref={canvasRef}
-        className="absolute inset-x-0 top-0 block h-[calc(100%-3.5rem)] w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
-        hidden={!ready}
-        tabIndex={ready ? 0 : undefined}
-        aria-label={`Interactive 3D model of ${beyblade.name}`}
-        aria-describedby={hint}
-      />
+    <div className="beyblade-preview relative w-full min-w-0">
+      <div className="beyblade-preview-stage relative isolate overflow-hidden rounded-lg border">
+        {!ready && <div className="absolute inset-0 grid place-items-center">{photo}</div>}
+        <canvas
+          ref={canvasRef}
+          className="beyblade-preview-canvas absolute inset-x-0 top-0 block h-[calc(100%-3.5rem)] w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
+          hidden={!ready}
+          tabIndex={ready ? 0 : undefined}
+          aria-label={`Interactive 3D model of ${beyblade.name}`}
+          aria-describedby={hint}
+        />
+        {ready && (
+          <span className="pointer-events-none absolute top-3 left-3 rounded-full border bg-background/80 px-2 py-1 text-[10px] font-semibold tracking-widest text-foreground">
+            3D
+          </span>
+        )}
+      </div>
       <p id={hint} className="sr-only">
         Drag or use arrow keys to rotate. Pause stops the rotation; Reset restores the initial view.
       </p>
@@ -113,9 +120,9 @@ export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; mo
             ) : (
               <Play aria-hidden="true" fill="currentColor" />
             )}
-            {spinning ? 'Pause' : 'Play'}
+            <span className="beyblade-control-label">{spinning ? 'Pause' : 'Play'}</span>
           </Button>
-          <span aria-hidden="true" className="h-4 w-px bg-border" />
+          <span aria-hidden="true" className="beyblade-control-divider h-4 w-px bg-border" />
           <Button
             type="button"
             variant="ghost"
@@ -128,7 +135,7 @@ export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; mo
               setSpinning(false);
             }}
           >
-            <Focus aria-hidden="true" /> Reset
+            <Focus aria-hidden="true" /> <span className="beyblade-control-label">Reset</span>
           </Button>
         </fieldset>
       )}
