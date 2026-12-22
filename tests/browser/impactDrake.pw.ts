@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 
 const canvasLabel = 'Interactive 3D model of Impact Drake 9-60LR';
 const modelPath = '**/assets/beyblades/models/impact_drake_9_60LR.glb';
@@ -18,6 +18,25 @@ async function open(page: Page) {
   await expect.poll(() => canvas.evaluate((el) => (el as HTMLCanvasElement).width)).toBeGreaterThan(300);
   return canvas;
 }
+
+test('shows only the backdrop until the model loads, without shifting the stage', async ({ page }) => {
+  let intercept!: (route: Route) => void;
+  const download = new Promise<Route>((resolve) => { intercept = resolve; });
+  await page.route(modelPath, intercept, { times: 1 });
+  await page.goto('/compare');
+  await select(page, 'Impact Drake');
+  const request = await download;
+  const stage = page.locator('.beyblade-preview-stage');
+  await expect(stage).toBeVisible();
+  await expect(stage.locator('img, button')).toHaveCount(0);
+  await expect(stage.locator('canvas')).toBeHidden();
+  const bounds = await stage.boundingBox();
+
+  await request.continue();
+  await expect(stage.locator('canvas')).toBeVisible();
+  await expect(stage.getByRole('button')).toHaveCount(2);
+  expect(await stage.boundingBox()).toEqual(bounds);
+});
 
 test('loads on demand, respects reduced motion, orbits and resets', async ({ page }) => {
   const errors: string[] = [];

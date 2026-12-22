@@ -70,27 +70,28 @@ export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; mo
     };
   }, [modelSrc]);
 
-  const photo = (
-    <ImageWithFallback
-      src={beyblade.image}
-      alt={beyblade.name}
-      name={beyblade.name}
-      className="h-48 w-full"
-    />
-  );
   if (status === 'unavailable') {
-    return photo;
+    return (
+      <ImageWithFallback
+        src={beyblade.image}
+        alt={beyblade.name}
+        name={beyblade.name}
+        className="h-48 w-full"
+      />
+    );
   }
 
   const ready = status === 'ready';
   const rotationLabel = spinning ? 'Pause rotation' : 'Start rotation';
   return (
-    <div className="beyblade-preview-stage relative isolate w-full min-w-0 overflow-hidden rounded-lg border">
-      {!ready && <div className="absolute inset-0 grid place-items-center">{photo}</div>}
+    <div
+      className="beyblade-preview-stage relative isolate w-full min-w-0 overflow-hidden rounded-lg border"
+      aria-busy={!ready}
+    >
       <canvas
         ref={canvasRef}
-        className="absolute inset-x-0 top-0 block h-[calc(100%-3.5rem)] w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
-        hidden={!ready}
+        className="absolute inset-x-0 top-0 block h-[calc(100%-3.5rem)] w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing aria-hidden:invisible"
+        aria-hidden={!ready}
         tabIndex={ready ? 0 : undefined}
         aria-label={`Interactive 3D model of ${beyblade.name}`}
         aria-describedby={hint}
