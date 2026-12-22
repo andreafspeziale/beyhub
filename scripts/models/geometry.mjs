@@ -12,6 +12,22 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const tau = 2 * Math.PI;
 
+// Angle from the near edge, counter-clockwise in a top view.
+export function polar(degrees, radius, height) {
+  const angle = degrees * Math.PI / 180;
+  const p = [radius * Math.sin(angle), radius * Math.cos(angle)];
+  if (height !== undefined) p.push(height);
+  return p;
+}
+
+// Repeat an outline, or the edge of a window, about the spindle.
+export function repeat(count, outline) {
+  return Array.from({ length: count }, (_, n) => {
+    const c = Math.cos(n * tau / count), s = Math.sin(n * tau / count);
+    return outline.map(([x,z]) => [c*x + s*z, c*z - s*x]);
+  });
+}
+
 // The sections are drawn on a plan of the part: [across, towards viewer, height] in mm.
 const point = ([x, z, h]) => new Vector3(x, h, z);
 
@@ -60,6 +76,13 @@ export function loft(sections, widths, steps = 4, closed = false) {
     fillet(rails.map((curve) => curve.getPoint(k / count)), widths),
   );
   return skin(rows, closed);
+}
+
+// Straight rails with fillets in both directions keep the angular BX pressings crisp.
+export function facets(sections, widths, radius = 0.23, closed = false) {
+  const ends = sections.map((_, i) => closed || (i > 0 && i < sections.length - 1) ? radius : 0);
+  const rails = sections[0].map((_, i) => fillet(sections.map((row) => point(row[i])), ends));
+  return skin(rails[0].map((_, i) => fillet(rails.map((rail) => rail[i]), widths)), closed);
 }
 
 export function lathe(profile, sides = 80) {

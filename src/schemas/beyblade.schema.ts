@@ -34,6 +34,10 @@ const BeybladeSchema = z.object({
   ratchet: RatchetStatsSchema,
   bit: BitStatsSchema,
   image: z.string().min(1),
+  model: z
+    .string()
+    .regex(/^\/assets\/beyblades\/models\/[\w-]+\.glb$/)
+    .optional(),
 });
 
 export const BeybladeDataSchema = z.object({

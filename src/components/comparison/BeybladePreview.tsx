@@ -8,7 +8,8 @@ import './BeybladePreview.css';
 
 type Preview = Awaited<ReturnType<typeof mountBeybladePreview>>;
 
-const controlClassName = 'bg-card dark:border-border dark:bg-card dark:hover:bg-accent';
+const controlClassName =
+  'cursor-pointer bg-card dark:border-border dark:bg-card dark:hover:bg-accent';
 
 export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; modelSrc: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

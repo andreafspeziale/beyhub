@@ -71,7 +71,7 @@ BeyHub allows you to:
 ```
 beyhub/
 ├── public/
-│   ├── assets/beyblades/    # Beyblade images
+│   ├── assets/beyblades/    # Catalogue images and models/ GLBs
 │   └── data/
 │       └── beyblades.json   # Beyblade data
 ├── src/
@@ -89,11 +89,11 @@ beyhub/
 │   └── App.tsx              # Main app component
 ```
 
-## Impact Drake 3D study
+## Interactive 3D previews
 
-Select **Impact Drake 9-60LR** in Compare. The on-demand model has a rebuilt swept casting, rubber inserts, a redrawn chip and detailed 9-60 / Low Rush parts. It rotates automatically unless reduced motion is preferred. Drag, use the arrow keys or touch to orbit; the in-scene **Play/Pause** and **Reset** controls let you inspect it. The catalogue photo remains the fallback. Other Beyblades and all stats are unchanged.
+All eight current entries in **Compare** have independent 3D previews. Select a Beyblade to load its model. Drag, touch or use the arrow keys to orbit. **Play/Pause** toggles rotation and **Reset** restores the initial view. Rotation starts automatically unless reduced motion is preferred. The catalogue image is used in Compose and as a fallback if the model is absent or cannot render.
 
-Regenerate the self-contained GLB with `bun run model:build`. See [the model notes, before/after and references](docs/impact-drake/README.md) for its sources, approximations and browser checks. This is a reference-built illustration, not an exact scan or an official model.
+Run `bun run model:build` to rebuild the catalogue, or pass an ID such as `bun run model:build sword_dran_3_60F`. See [model notes and references](docs/impact-drake/README.md) for geometry, artwork, limitations and browser checks.
 
 ## Beyblade Data
 
@@ -129,7 +129,8 @@ Beyblades are stored in `/public/data/beyblades.json`:
         "dash": 35,
         "burst": 80
       },
-      "image": "/assets/beyblades/impact_drake_9_60LR.png"
+      "image": "/assets/beyblades/impact_drake_9_60LR.png",
+      "model": "/assets/beyblades/models/impact_drake_9_60LR.glb"
     }
   ]
 }
@@ -143,7 +144,7 @@ Beyblades are stored in `/public/data/beyblades.json`:
 2. Add entry to `public/data/beyblades.json` following the structure above
 3. Use snake_case for `id` (e.g., `beyblade_name_parts`)
 4. Provide all required stats as integers
-5. Add image to `/public/assets/beyblades/` or use placeholder URL
+5. Add an image to `public/assets/beyblades/`. Omit `model` for photo-only entries.
 6. Submit PR with clear description and source for stats
 7. Data validation runs automatically on app startup
 

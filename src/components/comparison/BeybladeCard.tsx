@@ -86,12 +86,8 @@ export function BeybladeCard({ beyblade, comparisonBeyblade, onRemove }: Beyblad
         </div>
 
         <div className="flex justify-center">
-          {/* shortcut: only Impact Drake has a model; move paths into the catalogue when more are ready. */}
-          {beyblade.id === 'impact_drake_9_60LR' ? (
-            <BeybladePreview
-              beyblade={beyblade}
-              modelSrc="/assets/beyblades/models/impact_drake_9_60LR.glb"
-            />
+          {beyblade.model ? (
+            <BeybladePreview key={beyblade.model} beyblade={beyblade} modelSrc={beyblade.model} />
           ) : (
             <ImageWithFallback
               src={beyblade.image}

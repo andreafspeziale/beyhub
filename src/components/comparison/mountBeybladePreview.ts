@@ -111,7 +111,8 @@ function createStage(canvas: HTMLCanvasElement, asset: Group) {
   const display = new Group();
   asset.scale.setScalar(50);
   model.add(asset);
-  model.position.y = 0.25;
+  // Leave room for the outer contact when orbiting, at the same scale for every blade.
+  model.position.y = 0.12;
   model.rotation.y = -0.5;
   display.rotation.z = 0.24;
   display.add(model);

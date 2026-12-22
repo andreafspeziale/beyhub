@@ -22,7 +22,7 @@
     "format": "biome format --write ./src",
     "check": "biome check --write ./src",
     "test": "vitest",
-    "model:build": "bun scripts/build-impact-drake.mjs",
+    "model:build": "bun scripts/build-models.mjs",
     "test:browser": "playwright test",
     "browser:install": "playwright install chromium",
     "test:coverage": "vitest run --coverage",

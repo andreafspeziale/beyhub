@@ -1,72 +1,16 @@
-import { mkdir, writeFile } from 'node:fs/promises';
-import {
-  CircleGeometry,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  MeshPhysicalMaterial,
-  MeshStandardMaterial,
-} from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bake } from './impact-drake/bake.mjs';
-import { fluted, lathe, loft, plate, tau } from './impact-drake/geometry.mjs';
+import { assembly, finish, mount, printChip, resin, zinc } from './assembly.mjs';
+import { fluted, lathe, loft, plate, tau } from './geometry.mjs';
+import { screws } from './hardware.mjs';
 
-const drake = new Group();
-drake.name = 'Impact Drake 9-60LR';
-const [blade, ratchet, bit] = ['Blade', 'Ratchet', 'Bit'].map((name) => {
-  const part = new Group();
-  part.name = name;
-  drake.add(part);
-  return part;
-});
+const { model, blade, ratchet, bit } = assembly();
+export default model;
 
-function finish(name, color, metalness, roughness, clearcoat = 0) {
-  const props = { name, color, metalness, roughness };
-  return clearcoat
-    ? new MeshPhysicalMaterial({ ...props, clearcoat, clearcoatRoughness: 0.18 })
-    : new MeshStandardMaterial(props);
-}
-const zinc = finish('Die-cast zinc', 0xc9ccd0, 0.98, 0.31);
-const steel = finish('Nickel fasteners', 0xc4c8cd, 0.92, 0.21);
-const rubber = finish('Vermilion rubber', 0xdf2112, 0, 0.47);
-const blue = finish('Clear blue chassis', 0x0962b5, 0.28, 0.24, 0.42);
-const cobalt = finish('Cobalt moulding', 0x062c70, 0.15, 0.26, 0.45);
-const indigo = finish('Indigo resin', 0x1a258d, 0.12, 0.21, 0.54);
-indigo.transmission = 0.28;
-indigo.thickness = 0.0007;
-indigo.ior = 1.49;
-const smoke = finish('Smoke insert', 0x262d3e, 0.37, 0.24, 0.24);
-const navy = finish('Low Rush nylon', 0x252353, 0.17, 0.29, 0.26);
-const recess = finish('Recesses', 0x070e22, 0.16, 0.38);
-const decal = finish('Printed chip', 0xf0f0f0, 0, 0.51, 0.06);
-decal.specularIntensity = 0.25;
-
-function mount(part, name, material, pieces, count = 1, offset = 0) {
-  let geometry = mergeGeometries(pieces);
-  if (material === zinc) {
-    geometry = geometry.toNonIndexed();
-    const { position: p, normal: n } = geometry.attributes;
-    const uv = [];
-    // Box-projected micrograin keeps the vertical contacts from stretching the normal map.
-    for (let i = 0; i < p.count; i += 3) {
-      const normal = [0, 1, 2].map((axis) =>
-        Math.abs(n.getComponent(i, axis) + n.getComponent(i + 1, axis) + n.getComponent(i + 2, axis)),
-      );
-      const axis = normal.indexOf(Math.max(...normal));
-      for (let j = i; j < i + 3; j++) {
-        uv.push(p.getComponent(j, (axis + 1) % 3) / 3.7, p.getComponent(j, (axis + 2) % 3) / 3.7);
-      }
-    }
-    geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
-    geometry = mergeVertices(geometry);
-  }
-  for (let i = 0; i < count; i++) {
-    const mesh = new Mesh(geometry, material);
-    mesh.name = count === 1 ? name : `${name} ${i + 1}`;
-    mesh.rotation.y = offset + i * tau / count;
-    part.add(mesh);
-  }
-}
+const rubber = finish('Vermilion rubber', 0xe33119, 0, 0.39, 0.12);
+const blue = resin('Clear blue chassis', 0x136dc9, 0.25);
+const cobalt = finish('Cobalt moulding', 0x11377c, 0.13, 0.25, 0.45);
+const indigo = resin('Indigo resin', 0x221aa3, 0.33);
+const smoke = finish('Smoke insert', 0x323644, 0.28, 0.26, 0.21);
+const navy = finish('Low Rush nylon', 0x343267, 0.14, 0.28, 0.26);
 
 // The inner scroll and the long, falling hook follow different ridges. The air
 // between them is the through-window, with the rubber visible below the lip.
@@ -167,14 +111,7 @@ mount(blade, 'Tail support', cobalt, [
   plate([[14.11,13.72],[19.03,11.73],[18.5,13.35],[14.58,15.43]], [], -1.25, 4.12, 0.23),
 ], 4);
 
-const fastener = (g) => g.translate(-5.55, 0, 17.7);
-mount(blade, 'Screw socket', cobalt, [fastener(lathe([
-  [1.25,-3.98],[1.61,-4.21],[2.03,-4.12],[2.34,-3.73],[2.28,-3.49],[1.25,-3.49],[1.25,-3.98],
-], 32))], 4);
-mount(blade, 'Retaining screw', steel, [fastener(lathe([
-  [0.5,-4.28],[0.64,-4.39],[1.07,-4.38],[1.29,-4.24],[1.37,-4.07],[1.35,-3.65],[0.5,-3.65],[0.5,-4.28],
-], 24))], 4);
-mount(blade, 'Cross-head drive', recess, [fastener(plate(four([[-0.2,0.91],[0.2,0.91],[0.23,0.23]]).flat(), [], -4.4, -3.7, 0.02))], 4);
+screws(blade, cobalt, 4, Math.atan2(-5.55, 17.7), Math.hypot(-5.55, 17.7));
 
 // Recessed chip well: the three grips overhang the print, not the metal crest.
 mount(blade, 'Chip well', cobalt, [lathe([
@@ -187,29 +124,29 @@ mount(blade, 'Faceted bezel', blue, [
     [0.06,0.09,0.11,0.06,0.1,0.08]),
   lathe([[9,6.44],[9.61,6.32],[9.57,6.68],[9.37,6.85],[9.11,6.85],[9,6.76],[9,6.44]]),
 ]);
-const print = new CircleGeometry(8.96, 96).rotateX(-Math.PI / 2).translate(0, 6.72, 0);
-const uv = print.attributes.uv;
-for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
-mount(blade, 'Gear chip', decal, [print], 1, 0.15 + Math.PI / 6);
+printChip(blade, 8.96, 6.72, 0.14);
+mount(blade, 'Rubber inner lip', rubber, [lathe([
+  [14.43,3.68],[15.21,3.65],[15.24,4.96],[14.92,5.1],[14.65,5.06],[14.53,4.92],[14.43,3.68],
+])]);
 
 const grip = [
   [15.45,5.31,2.68], [14.78,5.08,2.62], [13.18,3.9,2.58], [11.5,2.95,3.88],
   [11.1,2.7,4.4], [10.9,2.6,4.7], [10.7,2.5,4.9], [10.2,2.27,5.38],
-  [9.9,2.14,5.8], [9.6,2.03,6.2], [9.3,1.93,6.6], [9,1.87,6.91], [7.3,1.55,6.94], [6.65,0.9,7],
+  [9.9,2.14,5.8], [9.6,2.03,6.2], [9.3,1.93,6.6], [9,2.12,6.91], [7.3,1.74,6.94], [6.79,1.12,7.04],
 ];
 const arc = (x, r) => Math.sqrt(r * r - x * x);
 const gripTop = (r) => 7.8 + (r - 6.65) * 0.055 +
   0.22 * Math.exp(-(((r - 9.9) / 0.27) ** 2)) + 0.15 * Math.exp(-(((r - 10.9) / 0.23) ** 2));
 const fan = loft(grip.map(([r, w, base]) => {
   const h = gripTop(r);
-  const p = (t, y) => [t*w,arc(t*w,r),y];
-  return [p(-1,base),p(-1,h-0.36),p(-0.76,h),p(-0.57,h-0.14),p(0,h-0.08),
-    p(0.57,h-0.14),p(0.76,h),p(1,h-0.36),p(1,base)];
+  const p = (t, y) => [t*w,arc(t*w,r) - Math.abs(t) * 0.34,y];
+  return [p(-0.91,base),p(-1,h-0.53),p(-0.79,h),p(-0.56,h-0.17),p(0,h-0.06),
+    p(0.56,h-0.17),p(0.79,h),p(1,h-0.53),p(0.91,base)];
 }), [0.16,0.19,0.2,0.14,0.19,0.14,0.2,0.19,0.16]);
 const ribs = [-1.64, -0.54, 0.54, 1.64].map((x) => loft([15,14.2,12.6,11.71,11.53].map((r) => {
-  const u = x * (r / 14) ** 1.6;
-  const z = arc(u, r), y = gripTop(r) - 0.16;
-  const d = r === 11.53 ? 0.03 : 0.15;
+  const u = x * (r / 14) ** 1.84;
+  const z = arc(u, r), y = gripTop(r) - 0.17;
+  const d = r === 11.53 ? 0.03 : 0.29;
   return [[u-0.24,z,y],[u-0.11,z,y+d],[u+0.11,z,y+d],[u+0.24,z,y]];
 }), [0,0.085,0.085,0], 2));
 mount(blade, 'Ribbed grip', rubber, [fan, ...ribs], 3, 0.14);
@@ -242,6 +179,14 @@ mount(ratchet, 'Lock stops', smoke, [
   plate([[-0.42,9],[0.42,9],[0.43,13.21],[-0.43,13.21]], [], -10.31, -9.41, 0.11),
 ], 2, Math.PI / 2);
 
+mount(ratchet, 'Moulded register', smoke, [
+  lathe([[12.53,-9.68],[12.53,-9.98],[12.43,-10.08],[12.24,-10.08],[12.16,-9.96],[12.16,-9.68]].reverse()),
+  lathe([[10.02,-9.66],[10.02,-9.94],[9.88,-10.07],[9.65,-10.07],[9.55,-9.97],[9.55,-9.66]].reverse()),
+]);
+mount(ratchet, 'Index pads', indigo, [
+  plate([[-0.92,14.05],[0.92,14.05],[0.76,14.98],[-0.76,14.98]], [], -10.1, -9.83, 0.08),
+], 9);
+
 // Low Rush: 28.7 mm overall, 11.3 mm exposed below the ratchet.
 mount(bit, 'Low Rush spindle', navy, [lathe([
   [0,-22.62],[0.6,-22.62],[0.79,-22.7],[2.63,-22.7],[2.85,-22.61],[2.99,-22.43],
@@ -259,10 +204,3 @@ mount(bit, 'Ten Low Rush teeth', navy, [
     (d) => [[3.22,-13.25],[3.72+1.28*d,-13.26],[3.47+1.23*d,-17.6],
       [3.41+0.92*d,-17.94],[3.04,-18.11]], [0.07,0.11,0.13,0.11,0.08]),
 ]);
-
-const out = new URL('../public/assets/beyblades/models/', import.meta.url);
-await mkdir(out, { recursive: true });
-const file = new URL('impact_drake_9_60LR.glb', out);
-const data = await bake(drake, zinc, decal);
-await writeFile(file, new Uint8Array(data));
-console.log(`${file.pathname}: ${Math.round(data.byteLength / 1024)} KiB`);

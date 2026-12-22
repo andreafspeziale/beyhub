@@ -32,6 +32,7 @@ export interface Beyblade {
   ratchet: RatchetStats;
   bit: BitStats;
   image: string;
+  model?: string;
 }
 
 export interface TotalStats {

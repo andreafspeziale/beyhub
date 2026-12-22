@@ -7,6 +7,7 @@ const shot = (canvas: Locator) => canvas.screenshot({ style: 'canvas { box-shado
 
 async function select(page: Page, name: string) {
   await page.getByRole('button', { name: 'Type a Beyblade' }).first().click();
+  await page.getByPlaceholder('Shinobi Shadow...').fill(name);
   await page.getByRole('option', { name: new RegExp(name) }).click();
 }
 
@@ -111,10 +112,45 @@ test('loads on demand, respects reduced motion, orbits and resets', async ({ pag
   await page.keyboard.press('Control+d');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   await select(page, 'Sword Dran');
-  await expect(page.getByAltText('Sword Dran 3-60F')).toBeVisible();
+  await expect(page.getByLabel('Interactive 3D model of Sword Dran 3-60F')).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(2);
+  const stages = page.locator('.beyblade-preview-stage');
+  await stages.last().getByRole('button', { name: 'Start rotation' }).click();
+  await expect(stages.last().getByRole('button', { name: 'Pause rotation' })).toBeVisible();
+  await expect(stages.first().getByRole('button', { name: 'Start rotation' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove Sword Dran 3-60F' }).click();
+  await expect(canvas).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+for (const [left, right] of [
+  ['Hover Wyvern 3-85N', 'Shinobi Shadow 1-80MN'],
+  ['Arrow Wizard 4-80B', 'Helm Knight 3-80N'],
+  ['Crest Leon 7-60GN', 'Claw Leon 5-60P'],
+]) {
+  test(`renders ${left} and ${right} independently`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.goto('/compare');
+    await select(page, left);
+    await select(page, right);
+    const first = page.getByLabel('Interactive 3D model of ' + left);
+    const second = page.getByLabel('Interactive 3D model of ' + right);
+    await expect(first).toBeVisible();
+    await expect(second).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start rotation' })).toHaveCount(2);
+    const a = await shot(first), b = await shot(second);
+    expect(a.equals(b)).toBe(false);
+    await first.press('ArrowRight');
+    expect(a.equals(await shot(first))).toBe(false);
+    expect(b.equals(await shot(second))).toBe(true);
+    await second.press('ArrowLeft');
+    expect(b.equals(await shot(second))).toBe(false);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('autoplays, pauses, honours live motion preferences and remounts cleanly', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -132,7 +168,10 @@ test('autoplays, pauses, honours live motion preferences and remounts cleanly', 
   const controls = page.getByRole('group', { name: '3D view controls' });
   await expect(controls.getByRole('button')).toHaveCount(2);
   await expect(controls).toHaveText('');
+  await expect(pause).toHaveCSS('cursor', 'pointer');
+  await expect(controls.getByRole('button', { name: 'Reset 3D view' })).toHaveCSS('cursor', 'pointer');
   await pause.click();
+  await expect(play).toHaveCSS('cursor', 'pointer');
   const still = await shot(canvas);
   expect(still.equals(await shot(canvas))).toBe(true);
   await play.click();
