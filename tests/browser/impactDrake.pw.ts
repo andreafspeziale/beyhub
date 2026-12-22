@@ -109,8 +109,10 @@ test('autoplays, pauses, honours live motion preferences and remounts cleanly', 
   const moving = await shot(canvas);
   expect(moving.equals(await shot(canvas))).toBe(false);
   await expect(page.getByRole('button', { name: 'Enlarge 3D view' })).toHaveCount(0);
-  await expect(page.locator('.beyblade-preview-stage')).not.toContainText('3D · Studio');
-  await expect(page.getByRole('group', { name: '3D view controls' }).getByRole('button')).toHaveCount(2);
+  await expect(page.locator('.beyblade-preview-stage')).not.toContainText('3D');
+  const controls = page.getByRole('group', { name: '3D view controls' });
+  await expect(controls.getByRole('button')).toHaveCount(2);
+  await expect(controls).toHaveText('');
   await pause.click();
   const still = await shot(canvas);
   expect(still.equals(await shot(canvas))).toBe(true);
@@ -137,7 +139,7 @@ test('autoplays, pauses, honours live motion preferences and remounts cleanly', 
   expect(errors).toEqual([]);
 });
 
-test('mobile touch orbits; the control dock fits without covering the canvas', async ({ browser }) => {
+test('mobile touch orbits; the icon buttons sit below the canvas on the right', async ({ browser }) => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
     isMobile: true, hasTouch: true, reducedMotion: 'reduce',
@@ -157,9 +159,9 @@ test('mobile touch orbits; the control dock fits without covering the canvas', a
     const controls = page.getByRole('group', { name: '3D view controls' });
     const bounds = (await controls.boundingBox())!;
     const surface = (await canvas.boundingBox())!;
-    expect(bounds.x).toBeGreaterThanOrEqual(0);
-    expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
-    expect(bounds.y).toBeGreaterThanOrEqual(surface.y + surface.height - 4);
+    expect(bounds.x).toBeGreaterThan(surface.x + surface.width / 2);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(surface.x + surface.width);
+    expect(bounds.y).toBeGreaterThanOrEqual(surface.y + surface.height);
     await page.getByRole('button', { name: 'Start rotation' }).tap();
     await expect(page.getByRole('button', { name: 'Pause rotation' })).toBeVisible();
     await page.getByRole('button', { name: 'Reset 3D view' }).tap();

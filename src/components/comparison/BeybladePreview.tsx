@@ -8,6 +8,8 @@ import './BeybladePreview.css';
 
 type Preview = Awaited<ReturnType<typeof mountBeybladePreview>>;
 
+const controlClassName = 'bg-card dark:border-border dark:bg-card dark:hover:bg-accent';
+
 export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; modelSrc: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const preview = useRef<Preview | null>(null);
@@ -81,35 +83,30 @@ export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; mo
   }
 
   const ready = status === 'ready';
+  const rotationLabel = spinning ? 'Pause rotation' : 'Start rotation';
   return (
-    <div className="beyblade-preview relative w-full min-w-0">
-      <div className="beyblade-preview-stage relative isolate overflow-hidden rounded-lg border">
-        {!ready && <div className="absolute inset-0 grid place-items-center">{photo}</div>}
-        <canvas
-          ref={canvasRef}
-          className="beyblade-preview-canvas absolute inset-x-0 top-0 block h-[calc(100%-3.5rem)] w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
-          hidden={!ready}
-          tabIndex={ready ? 0 : undefined}
-          aria-label={`Interactive 3D model of ${beyblade.name}`}
-          aria-describedby={hint}
-        />
-        {ready && (
-          <span className="pointer-events-none absolute top-3 left-3 rounded-full border bg-background/80 px-2 py-1 text-[10px] font-semibold tracking-widest text-foreground">
-            3D
-          </span>
-        )}
-      </div>
+    <div className="beyblade-preview-stage relative isolate w-full min-w-0 overflow-hidden rounded-lg border">
+      {!ready && <div className="absolute inset-0 grid place-items-center">{photo}</div>}
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-x-0 top-0 block h-[calc(100%-3.5rem)] w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing"
+        hidden={!ready}
+        tabIndex={ready ? 0 : undefined}
+        aria-label={`Interactive 3D model of ${beyblade.name}`}
+        aria-describedby={hint}
+      />
       <p id={hint} className="sr-only">
         Drag or use arrow keys to rotate. Pause stops the rotation; Reset restores the initial view.
       </p>
       {ready && (
-        <fieldset aria-label="3D view controls" className="beyblade-preview-controls">
+        <fieldset aria-label="3D view controls" className="absolute right-3 bottom-3 flex gap-1.5">
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={spinning ? 'Pause rotation' : 'Start rotation'}
-            title={spinning ? 'Pause rotation' : 'Start rotation'}
+            variant="outline"
+            size="icon"
+            className={controlClassName}
+            aria-label={rotationLabel}
+            title={rotationLabel}
             onClick={() => {
               preview.current?.setSpinning(!spinning);
               setSpinning(!spinning);
@@ -120,13 +117,12 @@ export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; mo
             ) : (
               <Play aria-hidden="true" fill="currentColor" />
             )}
-            <span className="beyblade-control-label">{spinning ? 'Pause' : 'Play'}</span>
           </Button>
-          <span aria-hidden="true" className="beyblade-control-divider h-4 w-px bg-border" />
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size="icon"
+            className={controlClassName}
             aria-label="Reset 3D view"
             title="Reset 3D view"
             onClick={() => {
@@ -135,7 +131,7 @@ export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; mo
               setSpinning(false);
             }}
           >
-            <Focus aria-hidden="true" /> <span className="beyblade-control-label">Reset</span>
+            <Focus aria-hidden="true" />
           </Button>
         </fieldset>
       )}
