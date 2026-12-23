@@ -4,21 +4,43 @@ on:
     branches: [develop, main]
   pull_request:
     branches: [develop, main]
+
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - uses: actions/checkout@v4
         with:
-          bun-version: latest
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Type-check and build
-        run: bun run build
-      - name: Lint
-        run: bun run lint
-      - name: Test
-        run: bun test
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run lint
+      - run: bun test
+      - run: bun run browser:install --with-deps --only-shell
+      - name: Playwright smoke tests and affected WebGL tests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Keep one stable check. If the base is unavailable, run the full suite.
+          if git diff --quiet "$BASE" HEAD -- \
+            src public scripts tests/browser index.html package.json bun.lock \
+            '*.config.ts' 'tsconfig*.json' .github/workflows/test.yml \
+            ':!src/components/compose' ':!src/pages/ComposePage.tsx' ':!src/utils/composition.ts' \
+            ':!src/constants/strategy.constants.ts' ':!src/**/__tests__/**' ':!tests/browser/catalogue.pw.ts'; then
+            bun run test:browser catalogue.pw.ts
+          else
+            bun run test:browser
+          fi
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

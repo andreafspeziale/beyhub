@@ -1,19 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
+import { photoCatalogue } from '../fixtures';
 import { boundsOf, select } from './helpers';
 
 const catalogue = '**/data/beyblades.json';
 const search = (page: Page) => page.getByRole('button', { name: 'Type a Beyblade' });
 
-// Use the real catalogue without WebGL so navigation and selection stay a fast smoke test.
-async function photosOnly(page: Page) {
-  await page.route(catalogue, async (route) => {
-    const response = await route.fetch();
-    const data = await response.json();
-    for (const entry of data.beyblades) {
-      delete entry.model;
-    }
-    await route.fulfill({ json: data });
-  });
+function photosOnly(page: Page) {
+  return page.route(catalogue, (route) => route.fulfill({ json: photoCatalogue }));
 }
 
 test('shares data across routes but keeps selections local, even with storage blocked', async ({
@@ -133,6 +126,24 @@ test('a missing photo has an accessible local fallback and does not break the ne
   await select(page, 'Crest Leon');
   await page.getByAltText('Crest Leon 7-60GN').evaluate((im: HTMLImageElement) => im.decode());
   expect(external).toEqual([]);
+});
+
+test('Compose replaces parts from a removed source even when two Beyblades remain', async ({
+  page,
+}) => {
+  await page.goto('/compose');
+  await page.getByRole('tab', { name: 'Attack' }).click();
+  await select(page, 'Impact Drake');
+  await select(page, 'Sword Dran');
+  await select(page, 'Hover Wyvern');
+
+  const sources = page.getByText(/^from /);
+  const fromSword = sources.filter({ hasText: 'Sword Dran' });
+  await expect(fromSword).toHaveCount(1);
+  await page.getByRole('button', { name: 'Remove Sword Dran 3-60F' }).click();
+  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(2);
+  await expect(sources).toHaveCount(3);
+  await expect(fromSword).toHaveCount(0);
 });
 
 test.describe('touch cards', () => {

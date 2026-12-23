@@ -9,7 +9,7 @@ BeyHub is a React 19 + TypeScript SPA built with Vite for comparing Beyblade sta
 - **Styling**: Tailwind CSS 4 + shadcn/ui (new-york style)
 - **Validation**: Zod
 - **Linting/Formatting**: Biome
-- **Testing**: Bun / Vitest for unit and asset checks, Playwright for browser tests
+- **Testing**: Bun / Vitest for unit and asset checks, Playwright for browser tests, Bombadil for discovery
 
 ## Build/Lint/Test Commands
 
@@ -25,6 +25,7 @@ bun run check            # Biome check with auto-fix (pre-commit hook)
 bun test                 # Unit, catalogue and model tests (no browser)
 bun run browser:install  # Install Playwright Chromium once
 bun run test:browser     # Full browser suite, or append catalogue.pw.ts to skip WebGL
+bun run test:properties  # Bombadil discovery (default 1m, or append a duration like 30s)
 bun run model:build      # Offline GLB rebuild; append catalogue IDs to limit it
 bun test --watch         # Watch mode
 bun test --coverage      # Coverage report
@@ -234,6 +235,8 @@ const message = err instanceof Error ? err.message : 'Unknown error';
 ### Testing
 
 - Unit tests in `__tests__` directories alongside source; browser flows in `tests/browser/*.pw.ts`
+- Keep the `Test` workflow and its `test` job stable. Smoke tests run on every PR; WebGL runs on relevant changes. The main release listens to `Test`.
+- Bombadil runs separately (scheduled/manual). Keep UI properties in `tests/properties/catalogue.ts`, not production code. Convert confirmed failures into deterministic regressions; a green rerun is not a fix.
 - Use `describe`/`it` blocks from Vitest
 - Use shared mock factories from `fixtures.ts`
 - Naming: `<source-file>.test.ts`

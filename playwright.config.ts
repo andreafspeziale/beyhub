@@ -5,6 +5,7 @@ export default defineConfig({
   testMatch: '*.pw.ts',
   timeout: 45_000,
   workers: 1,
+  forbidOnly: !!process.env.CI,
   use: {
     baseURL: 'http://127.0.0.1:4178',
     viewport: { width: 1280, height: 940 },

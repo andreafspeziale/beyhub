@@ -57,6 +57,7 @@ coverage/
 .nyc_output/
 test-results/
 playwright-report/
+bombadil-results/
 
 # Misc
 *.pem

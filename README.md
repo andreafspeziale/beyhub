@@ -45,9 +45,20 @@ Open the URL printed by Vite (normally http://localhost:5173). Use **Cmd/Ctrl + 
 | `bun run browser:install` | Install Playwright Chromium once. |
 | `bun run test:browser catalogue.pw.ts` | Short navigation, search, fallback, keyboard and touch checks without rendering 3D. |
 | `bun run test:browser` | Full Chromium suite, including WebGL. |
+| `bun run test:properties [duration]` | Explore the catalogue with Bombadil (default: `1m`; e.g. `30s`). |
 | `bun run model:build [id ...]` | Regenerate selected GLBs or all models if no IDs are passed. |
 
-CI runs the build, lint and Bun tests. Browser tests and model regeneration are separate local checks. Use conventional commits on a feature branch and open a PR against `develop`. See [AGENTS.md](AGENTS.md) for repository conventions.
+### Pull requests and discovery
+
+[**Test**](.github/workflows/test.yml) runs on PRs and pushes to `develop` and `main`. The single `test` check fails on build, lint, Bun or Playwright failures. The smoke suite always runs. Changes affecting Compare, shared UI, models, data, dependencies or browser infrastructure also run WebGL. If the base commit is missing, the full suite runs. Model regeneration stays local.
+
+[**Bombadil**](.github/workflows/bombadil.yml) is independent: run it manually from Actions or let it run daily at 03:23 UTC on the default branch. It explores for up to three minutes. A violation fails that run, not the PR or release. Download `bombadil-trace` from the run within seven days.
+
+Locally, run `bun run browser:install` once, then `bun run test:properties`. [Bombadil](https://github.com/antithesishq/bombadil) uses a fresh production build at `127.0.0.1:4179` with the real catalogue served without models. The [specification](tests/properties/catalogue.ts) checks the rendered UI, including duplicate selections, composition sources, probabilities and navigation. Playwright handles WebGL separately.
+
+Inspect the latest local trace with `bun x bombadil trace bombadil-results/catalogue.bin` (replace the path for a downloaded trace). The next run overwrites it. A green run only covers the actions sampled. Reproduce a finding and add a deterministic regression test before fixing it.
+
+Use conventional commits on a feature branch and open a PR against `develop`. See [AGENTS.md](AGENTS.md) for repository conventions.
 
 ## Stay in touch
 
