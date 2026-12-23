@@ -44,3 +44,20 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+      - name: Bombadil (advisory)
+        id: bombadil
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          bun run browser:install --no-shell
+          bun run test:properties 30s
+      - if: steps.bombadil.outcome == 'failure'
+        run: echo "::warning title=Bombadil::Check the exploration log and trace before adding a regression test."
+      - uses: actions/upload-artifact@v7
+        if: steps.bombadil.outcome == 'failure'
+        continue-on-error: true
+        with:
+          name: bombadil-trace
+          path: bombadil-results/*.bin
+          if-no-files-found: ignore
+          retention-days: 7

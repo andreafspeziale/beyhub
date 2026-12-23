@@ -236,7 +236,7 @@ const message = err instanceof Error ? err.message : 'Unknown error';
 
 - Unit tests in `__tests__` directories alongside source; browser flows in `tests/browser/*.pw.ts`
 - Keep the `Test` workflow and its `test` job stable. Smoke tests run on every PR; WebGL runs on relevant changes. The main release listens to `Test`.
-- Bombadil runs separately (scheduled/manual). Keep UI properties in `tests/properties/catalogue.ts`, not production code. Convert confirmed failures into deterministic regressions; a green rerun is not a fix.
+- Bombadil is an advisory step in `Test`, not a merge or release gate. Keep UI properties in `tests/properties/catalogue.ts`, not production code. Convert confirmed failures into deterministic regressions; a green rerun is not a fix.
 - Use `describe`/`it` blocks from Vitest
 - Use shared mock factories from `fixtures.ts`
 - Naming: `<source-file>.test.ts`
