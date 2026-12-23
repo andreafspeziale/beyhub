@@ -55,10 +55,14 @@ lerna-debug.log*
 # Testing
 coverage/
 .nyc_output/
+test-results/
+playwright-report/
+bombadil-results/
 
 # Misc
 *.pem
 .cache/
+.opencode/
 
 # TypeScript
 *.tsbuildinfo

@@ -1,246 +1,74 @@
-<div align="center">
-  <p>
-    <img src="./readme_cover.png" height="404" alt="BeyHub Cover"/>
-  </p>
-  <p>
-    A web application for comparing and compose beyblades.<br>
-  </p>
-</div>
+# BeyHub
 
-## Overview
+Compare Beyblade X combinations or find the best mix of parts from the Beyblades you select. A static React 19 + TypeScript app built with Vite, Tailwind CSS and shadcn/ui. No database or model generation is required to run it.
 
-> [!IMPORTANT]
-> Experimenting [vibe-coding](https://en.wikipedia.org/wiki/Vibe_coding). I never checked anything regarding the code
+## Run locally
 
-BeyHub allows you to:
-- **Compare Beyblades**: Select two beyblades and compare their stats side-by-side
-- **View Win Probability**: See estimated win percentages based on stats
-- **Explore Stats**: View detailed blade, ratchet, and bit statistics
-- **Compose Beyblades**: Create custom beyblade combinations from available components
-
-### Key Features
-- Search-based beyblade selection with autocomplete (`Cmd+K` to open)
-- Side-by-side stat comparison with visual bars
-- Custom beyblade composition with strategy presets (balanced, attack, defense, stamina)
-- Light/Dark theme toggle (`Cmd+D` to switch)
-- Mobile-responsive design
-- Expandable component details (Blade, Ratchet, Bit stats)
-
-## Prerequisites
-
-- **Bun** >= 1.x (latest LTS recommended)
-- **Git**
-
-## Getting Started
-
-### Installation
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/andreafspeziale/beyhub.git
-   cd beyhub
-   ```
-
-2. Install dependencies:
-   ```bash
-   bun install
-   ```
-
-3. Start the development server:
-   ```bash
-   bun run dev
-   ```
-
-4. Open your browser and navigate to `http://localhost:5173`
-
-## Available Scripts
-
-| Script | Description |
-|--------|-------------|
-| `bun run dev` | Start development server with hot reload |
-| `bun run build` | Build for production |
-| `bun run preview` | Preview production build locally |
-| `bun run lint` | Run Biome linter |
-| `bun run format` | Format code with Biome |
-| `bun run check` | Run linter and formatter checks (used in pre-commit) |
-| `bun test` | Run unit tests with Vitest |
-| `bun run test:coverage` | Run tests with coverage report |
-
-## Project Structure
-
-```
-beyhub/
-├── public/
-│   ├── assets/beyblades/    # Beyblade images
-│   └── data/
-│       └── beyblades.json   # Beyblade data
-├── src/
-│   ├── components/          # React components
-│   │   ├── comparison/      # Comparison feature components
-│   │   ├── compose/         # Compose feature components
-│   │   ├── error/           # Error boundaries
-│   │   ├── layout/          # Layout components (Header, Nav, ThemeToggle)
-│   │   └── ui/              # shadcn/ui components
-│   ├── hooks/               # Custom React hooks
-│   ├── pages/               # Page components
-│   ├── schemas/             # Zod validation schemas
-│   ├── types/               # TypeScript types
-│   ├── utils/               # Utility functions
-│   └── App.tsx              # Main app component
+```sh
+git clone https://github.com/andreafspeziale/beyhub.git
+cd beyhub
+bun install --frozen-lockfile
+bun run dev
 ```
 
-## Beyblade Data
+Open the URL printed by Vite (normally http://localhost:5173). Use **Cmd/Ctrl + K** to search and **Cmd/Ctrl + D** to switch themes. The theme works even if browser storage is unavailable.
 
-### JSON Structure
+- **Compare**: pick two Beyblades, expand **Details** to compare parts, and inspect each 3D model independently. Drag, touch or use the arrow keys. **Play/Pause** toggles rotation; **Reset** stops rotation and restores the initial view. Reduced motion disables autoplay. Win Rate is a stat-based estimate, not a battle simulation.
+- **Compose**: select at least two Beyblades and choose a strategy. Each part is ranked separately. **Ties keep the first selected source**; reordering equal-scoring parts can change the displayed totals. The Bit can earn extra points for Dash and Burst, but those bonuses do not change the combined Attack, Defense and Stamina stats.
 
-Beyblades are stored in `/public/data/beyblades.json`:
+## Where to make a change
 
-```json
-{
-  "beyblades": [
-    {
-      "id": "impact_drake_9_60LR",
-      "name": "Impact Drake 9-60LR",
-      "type": "Attack",
-      "bladeName": "Impact Drake",
-      "ratchetName": "9-60",
-      "bitName": "LR",
-      "blade": {
-        "attack": 75,
-        "defense": 25,
-        "stamina": 10
-      },
-      "ratchet": {
-        "attack": 13,
-        "defense": 10,
-        "stamina": 7,
-        "height": 60
-      },
-      "bit": {
-        "attack": 45,
-        "defense": 5,
-        "stamina": 15,
-        "dash": 35,
-        "burst": 80
-      },
-      "image": "/assets/beyblades/impact_drake_9_60LR.png"
-    }
-  ]
-}
-```
+| Change | Start here |
+| --- | --- |
+| Add a Beyblade | [Static catalogue](public/data/beyblades.json) and its local image. See below. |
+| Add a page | Create a component in `src/pages/`. Register the path, label and component together in [App.tsx](src/App.tsx). Catalogue pages share the loader and navigation. Put routes that do not need data outside the catalogue group, like the not-found page. |
+| Change scores | [Comparison](src/utils/calculations.ts) and [composition](src/utils/composition.ts) are pure functions. Keep labels and icons out of them. |
+| Change cards or search | `src/components/common/` owns shared controls, images and stats. Page-specific interactions live in `comparison/` and `compose/`. Selections reset on page change. |
+| Change the viewer or build a model | [Model notes, references and limitations](docs/models.md). Three.js loads only when Compare needs a model. |
 
-### Adding New Beyblades
+## Add a Beyblade
 
-**Via Pull Request (Recommended):**
+1. Add a row to [public/data/beyblades.json](public/data/beyblades.json). Copy an existing entry, give it a unique, stable ID (letters, digits, underscores and hyphens), and provide the source for the stats in the PR. Keep the file order intentional: search starts with the first three available entries.
+2. Add a local image under `public/assets/beyblades/`. Set `image` to its public path, e.g. `/assets/beyblades/impact_drake_9_60LR.webp`. Prefer a transparent WebP, 512 px high. PNG, JPEG and AVIF are also accepted. To convert an original with libwebp: `cwebp -resize 0 512 -q 92 -alpha_q 100 -m 6 -sharp_yuv input.png -o output.webp`.
+3. **Omit `model` for a photo-only entry.** No component, recipe or test list needs editing. For a 3D entry, follow [the recipe instructions](docs/models.md#rebuild-and-verify). Compose always uses the image. Compare uses it if the model is absent or fails; a missing image has a local placeholder.
+4. Run `bun test` before committing. The browser and the offline tools share [the Zod schema](src/schemas/beyblade.schema.ts); only offline checks touch the filesystem.
 
-1. Fork the repository
-2. Add entry to `public/data/beyblades.json` following the structure above
-3. Use snake_case for `id` (e.g., `beyblade_name_parts`)
-4. Provide all required stats as integers
-5. Add image to `/public/assets/beyblades/` or use placeholder URL
-6. Submit PR with clear description and source for stats
-7. Data validation runs automatically on app startup
+## Verification
 
-## Development Workflow
+| Command | Scope |
+| --- | --- |
+| `bun run build:check` | Type-check the application, tooling and browser tests using the referenced TypeScript projects. |
+| `bun run build` | Type-check, then build `dist/`. Use `bun run preview` to serve it. |
+| `bun run lint` | Biome on TypeScript in the app, scripts, browser tests and configs. |
+| `bun run check` / `bun run format` | Apply Biome fixes or formatting. The pre-commit hook runs `check`. |
+| `bun test` | Unit, catalogue and GLB checks using Bun. The same tests run under `bun x vitest run`; coverage: `bun run test:coverage`. |
+| `bun run browser:install` | Install Playwright Chromium once. |
+| `bun run test:browser catalogue.pw.ts` | Short navigation, search, fallback, keyboard and touch checks without rendering 3D. |
+| `bun run test:browser` | Full Chromium suite, including WebGL. |
+| `bun run test:properties [duration]` | Explore the catalogue with Bombadil (default: `1m`; e.g. `30s`). |
+| `bun run model:build [id ...]` | Regenerate selected GLBs or all models if no IDs are passed. |
 
-### Code Quality
+### Pull requests and discovery
 
-This project uses strict code quality tools:
+[**Test**](.github/workflows/test.yml) runs on PRs and pushes to `develop` and `main`. The single `test` check fails on build, lint, Bun or Playwright failures. The smoke suite always runs. Changes affecting Compare, shared UI, models, data, dependencies or browser infrastructure also run WebGL. If the base commit is missing, the full suite runs. Model regeneration stays local.
 
-- **Biome**: Linting and formatting
-  - Import sorting by type
-  - Single quotes, semicolons required
-  - Line length: 100 characters
-- **TypeScript**: Strict mode, no `any` types allowed
-- **Husky**: Git hooks for automated checks
+After the deterministic checks pass, the same job runs **Bombadil** for up to 30 seconds. Failures emit a warning without failing the check or blocking a release. If a trace was produced, download `bombadil-trace` from the failed step's workflow run within seven days.
 
-### Making Changes
+Locally, run `bun run browser:install` once, then `bun run test:properties`. [Bombadil](https://github.com/antithesishq/bombadil) uses a fresh production build at `127.0.0.1:4179` with the real catalogue served without models. The [specification](tests/properties/catalogue.ts) checks the rendered UI, including duplicate selections, composition sources, probabilities and navigation. Playwright handles WebGL separately.
 
-1. Create a new branch:
-   ```bash
-   git checkout -b feat/your-feature-name
-   ```
+Inspect the latest local trace with `bun x bombadil trace bombadil-results/catalogue.bin` (replace the path for a downloaded trace). The next run overwrites it. A green run only covers the actions sampled. Reproduce a finding and add a deterministic regression test before fixing it.
 
-2. Make your changes following the code style
+### Branches and releases
 
-3. Run checks before committing:
-   ```bash
-   bun run check
-   ```
+Use [conventional commits](AGENTS.md#commit-convention) and open feature PRs against `develop`. Both `develop` and `main` require a PR and a passing GitHub Actions `test` check. To ship, merge a separate `develop` → `main` PR with a merge commit so the conventional commits stay in the release history.
 
-4. Commit using conventional commit format:
-   ```bash
-   git commit -m "feat(scope): description"
-   ```
-
-### Commit Convention
-
-Format: `type(scope): description`
-
-**Types:**
-- `feat`: New feature
-- `fix`: Bug fix
-- `docs`: Documentation changes
-- `style`: Code style changes
-- `refactor`: Code refactoring
-- `test`: Test changes
-- `chore`: Maintenance tasks
-
-**Examples:**
-```bash
-git commit -m "feat(comparison): add win probability calculation"
-git commit -m "fix(search): correct fuzzy matching logic"
-git commit -m "docs(readme): update installation instructions"
-```
-
-### Pre-commit Hooks
-
-Husky automatically runs:
-- Biome linter on staged files
-- Biome formatter on staged files
-- Commit message validation (commitlint)
-
-If checks fail, fix the issues and commit again.
-
-## Testing
-
-### Running Tests
-
-```bash
-# Run all tests
-bun test
-
-# Run tests in watch mode
-bun test --watch
-
-# Run with coverage
-bun test --coverage
-```
-
-### Test Coverage
-
-Unit tests cover:
-- Win probability calculations
-- Stat aggregation functions
-- Search/filter functionality
-
-Tests are located in `__tests__` directories alongside source files.
-
-## Tech Stack
-
-- **Runtime**: Bun
-- **Framework**: React 19 + TypeScript
-- **Build Tool**: Vite
-- **Styling**: Tailwind CSS v4 + shadcn/ui
-- **Validation**: Zod
-- **Linting/Formatting**: Biome
-- **Testing**: Vitest
+After the push to `main` passes CI, [Release](.github/workflows/release.yml) tags that exact commit and publishes [release notes](https://github.com/andreafspeziale/beyhub/releases). Git tags are the version source for this private package. No branch is rewritten. If publication fails after the tag is pushed, publish from the existing tag rather than creating another version.
 
 ## Stay in touch
 
-- Author - [Andrea Francesco Speziale](https://x.com/andreafspeziale)
-- Beyblade Community - [Beyblade Wiki](https://beyblade.fandom.com/wiki/Beyblade_Wiki)
+- Author: [Andrea Francesco Speziale](https://x.com/andreafspeziale)
+- Community: [Beyblade Wiki](https://beyblade.fandom.com/wiki/Beyblade_Wiki)
 
 ## License
 
-BeyHub is [MIT licensed](LICENSE).
+BeyHub code is [MIT licensed](LICENSE). See [model notes](docs/models.md) for artwork and product attribution.

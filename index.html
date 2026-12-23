@@ -23,10 +23,13 @@
   </head>
   <body>
     <script>
-      // Prevent flash of wrong theme
-      const theme = localStorage.getItem('beyhub-theme');
-      if (theme === 'light') {
-        document.documentElement.classList.remove('dark');
+      // Apply the preference before first paint. Storage may be disabled.
+      try {
+        if (localStorage.getItem('beyhub-theme') === 'light') {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch {
+        // Keep the default theme.
       }
     </script>
     <div id="root"></div>
