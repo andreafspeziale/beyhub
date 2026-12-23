@@ -142,13 +142,9 @@ Always run `bun run check` before committing.
 
 1. Create a PR from `develop` to `main`
 2. CI runs automatically
-3. Merge when CI passes
-4. Release workflow automatically:
-   - Bumps version based on conventional commits
-   - Updates `CHANGELOG.md`
-   - Creates git tag and GitHub release
-   - Rebases `develop` from `main`
-5. Vercel deploys the new version
+3. Use a merge commit after `test` passes. Squashing a release would lose the feature commits that determine the next version.
+4. After `Test` passes on the push to `main`, `Release` tags the tested commit and publishes [GitHub release notes](https://github.com/andreafspeziale/beyhub/releases). Versions come from Git tags and conventional commits, not `package.json`. Never push a release commit or rebase the protected branches.
+5. Vercel deploys `main` independently.
 
 ## Code Style Guidelines
 

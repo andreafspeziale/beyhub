@@ -58,7 +58,11 @@ Locally, run `bun run browser:install` once, then `bun run test:properties`. [Bo
 
 Inspect the latest local trace with `bun x bombadil trace bombadil-results/catalogue.bin` (replace the path for a downloaded trace). The next run overwrites it. A green run only covers the actions sampled. Reproduce a finding and add a deterministic regression test before fixing it.
 
-Use conventional commits on a feature branch and open a PR against `develop`. See [AGENTS.md](AGENTS.md) for repository conventions.
+### Branches and releases
+
+Use [conventional commits](AGENTS.md#commit-convention) and open feature PRs against `develop`. Both `develop` and `main` require a PR and a passing GitHub Actions `test` check. To ship, merge a separate `develop` → `main` PR with a merge commit so the conventional commits stay in the release history.
+
+After the push to `main` passes CI, [Release](.github/workflows/release.yml) tags that exact commit and publishes [release notes](https://github.com/andreafspeziale/beyhub/releases). Git tags are the version source for this private package. No branch is rewritten. If publication fails after the tag is pushed, publish from the existing tag rather than creating another version.
 
 ## Stay in touch
 

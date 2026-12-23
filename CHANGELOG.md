@@ -1,5 +1,7 @@
 # Changelog
 
+For releases after 1.0.0, see [GitHub Releases](https://github.com/andreafspeziale/beyhub/releases).
+
 ## 1.0.0 (2026-01-11)
 
 ### Features
