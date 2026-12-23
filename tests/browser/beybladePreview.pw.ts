@@ -42,6 +42,7 @@ test('shows only the backdrop until the model loads, without shifting the stage'
 });
 
 test('loads on demand, respects reduced motion, orbits and resets', async ({ page }) => {
+  test.slow(!!process.env.CI, 'Software WebGL screenshots can consume the full CI timeout.');
   const errors: string[] = [];
   const models: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -190,6 +191,7 @@ for (const [left, right] of [
 test('autoplays, pauses, honours live motion preferences and remounts cleanly', async ({
   page,
 }) => {
+  test.slow(!!process.env.CI, 'Software WebGL screenshots can consume the full CI timeout.');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
