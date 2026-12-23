@@ -1,0 +1,15 @@
+.beyblade-preview-stage {
+  --studio-glow: #f5f6f8;
+  --studio-wall: #e4e6eb;
+  --studio-floor: #c8ced9;
+  height: clamp(280px, 74vw, 320px);
+  background:
+    radial-gradient(ellipse at 45% 28%, var(--studio-glow), transparent 72%),
+    linear-gradient(155deg, var(--studio-wall), var(--studio-floor));
+}
+
+.dark .beyblade-preview-stage {
+  --studio-glow: #343b4b;
+  --studio-wall: #202630;
+  --studio-floor: #11141c;
+}

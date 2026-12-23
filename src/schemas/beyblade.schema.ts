@@ -1,41 +1,43 @@
 import { z } from 'zod';
 
-const BladeStatsSchema = z.object({
-  attack: z.number().int().min(0).max(100),
-  defense: z.number().int().min(0).max(100),
-  stamina: z.number().int().min(0).max(100),
-});
+const stat = z.int().min(0).max(100);
+const name = z.string().trim().min(1);
+const StatsSchema = z.object({ attack: stat, defense: stat, stamina: stat });
 
-const RatchetStatsSchema = z.object({
-  attack: z.number().int().min(0).max(100),
-  defense: z.number().int().min(0).max(100),
-  stamina: z.number().int().min(0).max(100),
-  height: z.number().int().min(0),
-});
-
-const BitStatsSchema = z.object({
-  attack: z.number().int().min(0).max(100),
-  defense: z.number().int().min(0).max(100),
-  stamina: z.number().int().min(0).max(100),
-  dash: z.number().int().min(0).max(100),
-  burst: z.number().int().min(0).max(100),
-});
-
-const BeybladeTypeSchema = z.enum(['Attack', 'Defense', 'Stamina', 'Balance']);
-
-const BeybladeSchema = z.object({
-  id: z.string().min(1),
-  name: z.string().min(1),
-  type: BeybladeTypeSchema,
-  bladeName: z.string().min(1),
-  ratchetName: z.string().min(1),
-  bitName: z.string().min(1),
-  blade: BladeStatsSchema,
-  ratchet: RatchetStatsSchema,
-  bit: BitStatsSchema,
-  image: z.string().min(1),
-});
+export const BeybladeSchema = z
+  .object({
+    id: z.string().regex(/^[\w-]+$/),
+    name,
+    type: z.enum(['Attack', 'Defense', 'Stamina', 'Balance']),
+    bladeName: name,
+    ratchetName: name,
+    bitName: name,
+    blade: StatsSchema,
+    ratchet: StatsSchema.extend({ height: z.int().min(0) }),
+    bit: StatsSchema.extend({ dash: stat, burst: stat }),
+    image: z.string().regex(/^\/assets\/beyblades\/[\w-]+\.(webp|png|jpe?g|avif)$/),
+    model: z.string().optional(),
+  })
+  .refine(
+    ({ id, model }) => model === undefined || model === `/assets/beyblades/models/${id}.glb`,
+    {
+      path: ['model'],
+      message: 'Expected /assets/beyblades/models/<id>.glb',
+    },
+  );
 
 export const BeybladeDataSchema = z.object({
-  beyblades: z.array(BeybladeSchema),
+  beyblades: z.array(BeybladeSchema).superRefine((entries, ctx) => {
+    const ids = new Set<string>();
+    for (const [index, { id }] of entries.entries()) {
+      if (ids.has(id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'id'],
+          message: `Duplicate Beyblade ID: ${id}`,
+        });
+      }
+      ids.add(id);
+    }
+  }),
 });

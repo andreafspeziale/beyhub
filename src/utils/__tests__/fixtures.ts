@@ -11,7 +11,7 @@ export function createMockBeyblade(overrides: Partial<Beyblade> = {}): Beyblade 
     blade: { attack: 50, defense: 30, stamina: 20 },
     ratchet: { attack: 10, defense: 10, stamina: 10, height: 60 },
     bit: { attack: 20, defense: 20, stamina: 20, dash: 30, burst: 50 },
-    image: '/test.png',
+    image: '/assets/beyblades/test.webp',
     ...overrides,
   };
 }

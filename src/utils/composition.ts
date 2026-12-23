@@ -1,153 +1,62 @@
 import type {
   Beyblade,
-  BitComponent,
-  BladeComponent,
   CompositionResult,
   CompositionStrategy,
-  RatchetComponent,
   TotalStats,
 } from '@/types/beyblade';
+import { calculateTotalStats } from './calculations';
 
-function extractBlades(beyblades: Beyblade[]): BladeComponent[] {
-  return beyblades.map((b) => ({
-    name: b.bladeName,
-    stats: b.blade,
-    fromBeybladeId: b.id,
-    fromBeybladeName: b.name,
-  }));
+function score(stats: TotalStats, strategy: CompositionStrategy) {
+  return strategy === 'balanced' ? stats.attack + stats.defense + stats.stamina : stats[strategy];
 }
 
-function extractRatchets(beyblades: Beyblade[]): RatchetComponent[] {
-  return beyblades.map((b) => ({
-    name: b.ratchetName,
-    stats: b.ratchet,
-    fromBeybladeId: b.id,
-    fromBeybladeName: b.name,
-  }));
-}
-
-function extractBits(beyblades: Beyblade[]): BitComponent[] {
-  return beyblades.map((b) => ({
-    name: b.bitName,
-    stats: b.bit,
-    fromBeybladeId: b.id,
-    fromBeybladeName: b.name,
-  }));
-}
-
-function scoreBladeByStrategy(blade: BladeComponent, strategy: CompositionStrategy): number {
-  const { attack, defense, stamina } = blade.stats;
+function scoreBit(bit: Beyblade['bit'], strategy: CompositionStrategy) {
+  const base = score(bit, strategy);
   switch (strategy) {
     case 'attack':
-      return attack;
+      return base + bit.dash * 0.5;
     case 'defense':
-      return defense;
-    case 'stamina':
-      return stamina;
+      return base + bit.burst * 0.5;
     case 'balanced':
-      return attack + defense + stamina;
+      return base + bit.dash * 0.3 + bit.burst * 0.3;
+    case 'stamina':
+      return base;
   }
 }
 
-function scoreRatchetByStrategy(ratchet: RatchetComponent, strategy: CompositionStrategy): number {
-  const { attack, defense, stamina } = ratchet.stats;
-  switch (strategy) {
-    case 'attack':
-      return attack;
-    case 'defense':
-      return defense;
-    case 'stamina':
-      return stamina;
-    case 'balanced':
-      return attack + defense + stamina;
-  }
-}
-
-function scoreBitByStrategy(bit: BitComponent, strategy: CompositionStrategy): number {
-  const { attack, defense, stamina, dash, burst } = bit.stats;
-  switch (strategy) {
-    case 'attack':
-      // For attack strategy, prioritize attack and dash
-      return attack + dash * 0.5;
-    case 'defense':
-      // For defense strategy, prioritize defense and burst resistance
-      return defense + burst * 0.5;
-    case 'stamina':
-      return stamina;
-    case 'balanced':
-      return attack + defense + stamina + dash * 0.3 + burst * 0.3;
-  }
-}
-
-function findBestBlade(blades: BladeComponent[], strategy: CompositionStrategy): BladeComponent {
-  return blades.reduce((best, current) =>
-    scoreBladeByStrategy(current, strategy) > scoreBladeByStrategy(best, strategy) ? current : best,
+function bestPart<K extends 'blade' | 'ratchet' | 'bit'>(
+  beyblades: readonly Beyblade[],
+  part: K,
+  rank: (stats: Beyblade[K]) => number,
+) {
+  // A tie keeps the first selected source, even if its other stats differ.
+  const source = beyblades.reduce((best, next) =>
+    rank(next[part]) > rank(best[part]) ? next : best,
   );
-}
-
-function findBestRatchet(
-  ratchets: RatchetComponent[],
-  strategy: CompositionStrategy,
-): RatchetComponent {
-  return ratchets.reduce((best, current) =>
-    scoreRatchetByStrategy(current, strategy) > scoreRatchetByStrategy(best, strategy)
-      ? current
-      : best,
-  );
-}
-
-function findBestBit(bits: BitComponent[], strategy: CompositionStrategy): BitComponent {
-  return bits.reduce((best, current) =>
-    scoreBitByStrategy(current, strategy) > scoreBitByStrategy(best, strategy) ? current : best,
-  );
-}
-
-function calculateComposedTotalStats(
-  blade: BladeComponent,
-  ratchet: RatchetComponent,
-  bit: BitComponent,
-): TotalStats {
+  const nameKey = `${part}Name` as const;
   return {
-    attack: blade.stats.attack + ratchet.stats.attack + bit.stats.attack,
-    defense: blade.stats.defense + ratchet.stats.defense + bit.stats.defense,
-    stamina: blade.stats.stamina + ratchet.stats.stamina + bit.stats.stamina,
+    name: source[nameKey],
+    stats: source[part],
+    fromBeybladeId: source.id,
+    fromBeybladeName: source.name,
   };
 }
 
 export function calculateOptimalComposition(
-  beyblades: Beyblade[],
+  beyblades: readonly Beyblade[],
   strategy: CompositionStrategy,
 ): CompositionResult | null {
   if (beyblades.length < 2) {
     return null;
   }
 
-  const blades = extractBlades(beyblades);
-  const ratchets = extractRatchets(beyblades);
-  const bits = extractBits(beyblades);
-
-  const bestBlade = findBestBlade(blades, strategy);
-  const bestRatchet = findBestRatchet(ratchets, strategy);
-  const bestBit = findBestBit(bits, strategy);
-
-  return {
-    blade: bestBlade,
-    ratchet: bestRatchet,
-    bit: bestBit,
-    totalStats: calculateComposedTotalStats(bestBlade, bestRatchet, bestBit),
-    strategy,
-  };
-}
-
-export function getStrategyLabel(strategy: CompositionStrategy): string {
-  switch (strategy) {
-    case 'attack':
-      return 'Attack';
-    case 'defense':
-      return 'Defense';
-    case 'stamina':
-      return 'Stamina';
-    case 'balanced':
-      return 'Balance';
-  }
+  const blade = bestPart(beyblades, 'blade', (stats) => score(stats, strategy));
+  const ratchet = bestPart(beyblades, 'ratchet', (stats) => score(stats, strategy));
+  const bit = bestPart(beyblades, 'bit', (stats) => scoreBit(stats, strategy));
+  const totalStats = calculateTotalStats({
+    blade: blade.stats,
+    ratchet: ratchet.stats,
+    bit: bit.stats,
+  });
+  return { blade, ratchet, bit, totalStats, strategy };
 }

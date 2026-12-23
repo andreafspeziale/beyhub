@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+<defs>
+ <path id="rim" d="M35 242A221 221 0 0 0 400 424"/>
+ <pattern id="bars" width="17" height="28" patternUnits="userSpaceOnUse"><path fill="#ffffff" d="M0 0H6V28H0ZM10 0H13V28H10Z"/></pattern>
+ <linearGradient id="veil"><stop stop-color="#d44cbb"/><stop offset=".51" stop-color="#aa3995"/><stop offset=".53" stop-color="#692269"/><stop offset="1" stop-color="#3f183e"/></linearGradient>
+ <linearGradient id="wrap" x2=".4" y2="1"><stop stop-color="#8cd284"/><stop offset=".45" stop-color="#25966b"/><stop offset="1" stop-color="#007152"/></linearGradient>
+</defs>
+<path fill="#10101a" d="M0 0H512V512H0Z"/>
+<g transform="rotate(70 256 256)">
+ <circle cx="256" cy="256" r="220" fill="#8f41a4"/>
+ <circle cx="256" cy="256" r="198" fill="#10101a" stroke="#ffffff" stroke-width="4"/>
+ <g fill="#ffffff">
+  <text font-family="Arial,sans-serif" font-weight="900" font-size="31" letter-spacing="-1"><textPath xlink:href="#rim" startOffset="2%">BEYBLADE X</textPath></text>
+  <path d="M278 27L299 28L281 47Z M308 30L330 36L308 51Z M337 38L357 47L335 59Z"/>
+ </g>
+ <path fill="url(#bars)" d="M92 103Q151 16 265 24L262 48Q170 38 104 119Z"/>
+</g>
+<circle cx="256" cy="256" r="202" fill="#180e18" stroke="#feffff" stroke-width="7"/>
+<path fill="#185b9f" d="M62 238Q89 74 225 55Q282 42 328 79L300 136L352 223L466 175L449 255L383 306L136 249Z"/>
+<path fill="#fcffff" d="M81 208Q127 92 237 76Q183 90 159 127Q184 108 223 107Q126 153 81 208 M344 245L393 196L419 205L499 176L467 240L493 247L375 278L382 257Z"/>
+<g stroke="#120f19" stroke-width="9" stroke-linejoin="round">
+ <path d="M316 147Q379 101 304 62Q239 15 208 7Q335 10 377 67L395 56L393 78L427 120Q420 187 346 214Z" fill="url(#wrap)"/>
+ <path d="M317 125Q340 88 267 37Q397 97 331 151M336 158Q412 145 412 100L424 135L385 170Z" fill="#125c4a"/>
+ <path d="M326 105Q204 31 76 187L112 158L32 277C47 351 151 335 176 301Q62 321 99 254Q109 217 142 214L280 114Z" fill="#f6f9ff"/>
+ <path d="M118 219Q57 235 73 280Q93 317 142 304Q85 250 155 242L170 215Z" fill="url(#wrap)"/>
+ <path fill="url(#veil)" d="M145 224Q154 139 248 92Q319 103 354 202L344 279L379 328L282 429L256 440L219 430L124 319L154 268Z"/>
+ <path fill="#cf58bb" stroke="none" d="M168 209Q177 141 242 105Q297 119 316 183Q279 139 257 143L268 122Q210 137 168 209Z"/>
+ <path fill="#120d18" d="M140 260L358 235L335 310L284 343L253 337L231 344L152 304Z"/>
+ <path fill="white" stroke-width="5" d="M155 275Q197 308 234 316Q191 332 155 275M273 316L341 275Q314 325 273 316Z"/>
+ <path fill="#1d111e" stroke="none" d="M246 364L255 359L271 368L330 323L270 415L260 418L257 368L222 353L152 304Z"/>
+ <path d="M144 277L95 308L11 317L26 338L79 357L56 405L129 377L190 394L146 313L168 370L132 332L125 345L136 308Z M342 281L408 311L486 307L458 327L490 343L408 359L418 389L365 375L315 386L349 309L350 346L377 355Z" fill="url(#veil)"/>
+ <path fill="url(#wrap)" d="M325 239L434 270L481 280L461 311L397 293L411 300L331 298Z M145 185Q201 232 244 235Q306 232 354 187L365 208L355 224L371 268L249 321L140 251L126 277L111 252L118 218Z"/>
+</g>
+<path fill="#a0eac6" d="M145 204Q202 249 249 244Q296 243 343 209Q318 245 263 254L293 257Q206 271 145 204 M279 283L353 254L348 231Z M111 279L95 267L100 246Z"/>
+<path fill="#fff" d="M176 351L217 419L231 425L207 397Z M283 419L331 349L315 360Z M337 110Q338 75 267 39Q351 71 350 99Z"/>
+</svg>

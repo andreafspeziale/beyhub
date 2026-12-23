@@ -1,33 +1,37 @@
+import { useRevalidator, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/button';
 
-interface ErrorFallbackProps {
-  error?: Error;
-  resetError?: () => void;
-}
+export class CatalogueError extends Error {}
 
-export function ErrorFallback({ error, resetError }: ErrorFallbackProps) {
+export function ErrorFallback() {
+  const error = useRouteError();
+  const { revalidate, state } = useRevalidator();
+  const catalogue = error instanceof CatalogueError;
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="text-center max-w-md">
-        <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
-        <p className="text-muted-foreground mb-4">
-          {error?.message || 'An unexpected error occurred. Please try again.'}
-        </p>
-        <div className="flex gap-4 justify-center">
-          {resetError && (
-            <Button onClick={resetError} variant="default">
-              Try Again
-            </Button>
-          )}
-          <Button
-            onClick={() => {
-              window.location.href = '/';
-            }}
-            variant="outline"
-          >
-            Go Home
+    <div
+      role="alert"
+      className="m-auto max-w-md space-y-4 rounded-lg bg-destructive/10 p-8 text-center"
+    >
+      <h1 className="text-lg font-semibold text-destructive">
+        {catalogue ? 'Error Loading Data' : 'Something went wrong'}
+      </h1>
+      <p className="text-muted-foreground">
+        {catalogue ? error.message : 'This page could not be loaded. Please try again.'}
+      </p>
+      <div className="flex justify-center gap-4">
+        <Button
+          type="button"
+          className="cursor-pointer"
+          disabled={state !== 'idle'}
+          onClick={() => (catalogue ? revalidate() : window.location.reload())}
+        >
+          Try Again
+        </Button>
+        {!catalogue && (
+          <Button asChild variant="outline">
+            <a href="/">Go Home</a>
           </Button>
-        </div>
+        )}
       </div>
     </div>
   );

@@ -1,17 +1,20 @@
 {
   "git": {
-    "commitMessage": "chore: release v${version}",
-    "requireBranch": "main"
+    "requireBranch": "main",
+    "requireCommits": true,
+    "requireCommitsFail": false,
+    "commit": false,
+    "push": false
   },
   "github": {
     "release": true
   },
-  "npm": {
-    "skipChecks": true
+  "npm": false,
+  "hooks": {
+    "before:github:release": "git push origin refs/tags/${tagName}"
   },
   "plugins": {
     "@release-it/conventional-changelog": {
-      "infile": "CHANGELOG.md",
       "preset": {
         "name": "conventionalcommits",
         "types": [
