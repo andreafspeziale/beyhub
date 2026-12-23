@@ -241,26 +241,21 @@ test('autoplays, pauses, honours live motion preferences and remounts cleanly', 
   expect(errors).toEqual([]);
 });
 
-test('mobile touch orbits; the icon buttons sit below the canvas on the right', async ({
-  browser,
-  baseURL,
-}) => {
-  const context = await browser.newContext({
+test.describe('mobile viewer', () => {
+  test.use({
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
-    reducedMotion: 'reduce',
-    baseURL,
   });
-  try {
-    const page = await context.newPage();
+
+  test('a touch drag orbits the model', async ({ page }) => {
     const canvas = await open(page);
     const initial = await shot(canvas);
     const box = await boundsOf(canvas);
-    const cdp = await context.newCDPSession(page);
-    const x = Math.round(box.x + box.width / 2),
-      y = Math.round(box.y + box.height / 2);
+    const cdp = await page.context().newCDPSession(page);
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + box.height / 2);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
@@ -268,19 +263,22 @@ test('mobile touch orbits; the icon buttons sit below the canvas on the right', 
     });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     expect(initial.equals(await shot(canvas))).toBe(false);
+  });
+
+  test('the lower-right controls start and reset rotation on tap', async ({ page }) => {
+    const canvas = await open(page);
     const controls = page.getByRole('group', { name: '3D view controls' });
     const bounds = await boundsOf(controls);
     const surface = await boundsOf(canvas);
     expect(bounds.x).toBeGreaterThan(surface.x + surface.width / 2);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(surface.x + surface.width);
     expect(bounds.y).toBeGreaterThanOrEqual(surface.y + surface.height);
-    await page.getByRole('button', { name: 'Start rotation' }).tap();
-    await expect(page.getByRole('button', { name: 'Pause rotation' })).toBeVisible();
-    await page.getByRole('button', { name: 'Reset 3D view' }).tap();
-    await expect(page.getByRole('button', { name: 'Start rotation' })).toBeVisible();
-  } finally {
-    await context.close();
-  }
+    const play = controls.getByRole('button', { name: 'Start rotation' });
+    await play.tap();
+    await expect(controls.getByRole('button', { name: 'Pause rotation' })).toBeVisible();
+    await controls.getByRole('button', { name: 'Reset 3D view' }).tap();
+    await expect(play).toBeVisible();
+  });
 });
 
 test('returns to the catalogue photo on HTTP failure or WebGL context loss', async ({ page }) => {
