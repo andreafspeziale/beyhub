@@ -1,123 +1,50 @@
 import { useState } from 'react';
-import {
-  BeybladeCard,
-  BeybladeCardPlaceholder,
-  BeybladeCardSkeleton,
-} from '@/components/comparison/BeybladeCard';
-import { BeybladeSearch } from '@/components/comparison/BeybladeSearch';
+import { BeybladeSearch } from '@/components/common/BeybladeSearch';
+import { BeybladeCard, BeybladeCardPlaceholder } from '@/components/comparison/BeybladeCard';
 import { WinProbability, WinProbabilityPlaceholder } from '@/components/comparison/WinProbability';
-import { Layout } from '@/components/layout/Layout';
-import { useBeybladeData } from '@/hooks/useBeybladeData';
 import type { Beyblade } from '@/types/beyblade';
+import { useCatalogue } from './Catalogue';
 
 export function ComparePage() {
-  const { beyblades, isLoading, error } = useBeybladeData();
-  const [leftBeyblade, setLeftBeyblade] = useState<Beyblade | null>(null);
-  const [rightBeyblade, setRightBeyblade] = useState<Beyblade | null>(null);
+  const beyblades = useCatalogue();
+  const [left, setLeft] = useState<Beyblade>();
+  const [right, setRight] = useState<Beyblade>();
 
-  const bothSelected = leftBeyblade && rightBeyblade;
-
-  if (error) {
-    return (
-      <Layout>
-        <div className="flex-1 flex items-center justify-center">
-          <div className="text-center p-8 rounded-lg bg-destructive/10 max-w-md">
-            <h2 className="text-lg font-semibold text-destructive mb-2">Error Loading Data</h2>
-            <p className="text-muted-foreground">{error}</p>
-          </div>
-        </div>
-      </Layout>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <Layout>
-        <div className="flex-1 flex items-center justify-center">
-          <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4">
-            <BeybladeCardSkeleton />
-            <div className="hidden md:block" />
-            <BeybladeCardSkeleton />
-          </div>
-        </div>
-      </Layout>
-    );
-  }
+  // Fill the left slot first, including after removing it from an existing pair.
+  const selected = left ?? right;
+  const search = (
+    <BeybladeSearch
+      beyblades={beyblades}
+      excludeIds={selected ? [selected.id] : []}
+      onSelect={left ? setRight : setLeft}
+    />
+  );
 
   return (
-    <Layout>
-      <div className="flex-1 flex flex-col items-center">
-        <div className="w-full max-w-4xl">
-          {/* 3-column grid: left card | win probability | right card */}
-          <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
-            {/* Left column: card + search */}
-            <div className="flex flex-col gap-4">
-              {leftBeyblade ? (
-                <BeybladeCard
-                  beyblade={leftBeyblade}
-                  comparisonBeyblade={rightBeyblade ?? undefined}
-                  onRemove={() => setLeftBeyblade(null)}
-                />
-              ) : (
-                <>
-                  <BeybladeCardPlaceholder />
-                  <BeybladeSearch
-                    beyblades={beyblades}
-                    selectedId={null}
-                    excludeIds={rightBeyblade ? [rightBeyblade.id] : []}
-                    onSelect={setLeftBeyblade}
-                    placeholder="Type a Beyblade"
-                    enableShortcut
-                  />
-                </>
-              )}
-            </div>
-
-            {/* Center column: Win probability */}
-            <div className="hidden md:flex items-start justify-center">
-              {bothSelected ? (
-                <WinProbability beybladeA={leftBeyblade} beybladeB={rightBeyblade} />
-              ) : (
-                <WinProbabilityPlaceholder />
-              )}
-            </div>
-
-            {/* Right column: card + search */}
-            <div className="flex flex-col gap-4">
-              {rightBeyblade ? (
-                <BeybladeCard
-                  beyblade={rightBeyblade}
-                  comparisonBeyblade={leftBeyblade ?? undefined}
-                  onRemove={() => setRightBeyblade(null)}
-                />
-              ) : (
-                <>
-                  <BeybladeCardPlaceholder />
-                  {leftBeyblade && (
-                    <BeybladeSearch
-                      beyblades={beyblades}
-                      selectedId={null}
-                      excludeIds={[leftBeyblade.id]}
-                      onSelect={setRightBeyblade}
-                      placeholder="Type a Beyblade"
-                      enableShortcut
-                    />
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Mobile: Win probability below cards */}
-          <div className="flex md:hidden justify-center mt-4">
-            {bothSelected ? (
-              <WinProbability beybladeA={leftBeyblade} beybladeB={rightBeyblade} />
-            ) : (
-              <WinProbabilityPlaceholder />
-            )}
-          </div>
+    <div className="mx-auto w-full max-w-4xl grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
+      {left ? (
+        <BeybladeCard beyblade={left} opponent={right} onRemove={() => setLeft(undefined)} />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <BeybladeCardPlaceholder />
+          {search}
         </div>
+      )}
+      <div className="order-last md:order-none flex justify-center">
+        {left && right ? (
+          <WinProbability beybladeA={left} beybladeB={right} />
+        ) : (
+          <WinProbabilityPlaceholder />
+        )}
       </div>
-    </Layout>
+      {right ? (
+        <BeybladeCard beyblade={right} opponent={left} onRemove={() => setRight(undefined)} />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <BeybladeCardPlaceholder />
+          {left && search}
+        </div>
+      )}
+    </div>
   );
 }

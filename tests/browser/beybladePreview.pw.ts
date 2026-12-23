@@ -1,28 +1,30 @@
-import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { expect, type Locator, type Page, type Route, test } from '@playwright/test';
+import { boundsOf, select } from './helpers';
 
 const canvasLabel = 'Interactive 3D model of Impact Drake 9-60LR';
 const modelPath = '**/assets/beyblades/models/impact_drake_9_60LR.glb';
 
-const shot = (canvas: Locator) => canvas.screenshot({ style: 'canvas { box-shadow: none !important; }' });
-
-async function select(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Type a Beyblade' }).first().click();
-  await page.getByPlaceholder('Shinobi Shadow...').fill(name);
-  await page.getByRole('option', { name: new RegExp(name) }).click();
-}
+const shot = (canvas: Locator) =>
+  canvas.screenshot({ style: 'canvas { box-shadow: none !important; }' });
 
 async function open(page: Page) {
   await page.goto('/compare');
   await select(page, 'Impact Drake');
   const canvas = page.getByLabel(canvasLabel).first();
   await expect(canvas).toBeVisible();
-  await expect.poll(() => canvas.evaluate((el) => (el as HTMLCanvasElement).width)).toBeGreaterThan(300);
+  await expect
+    .poll(() => canvas.evaluate((el) => (el as HTMLCanvasElement).width))
+    .toBeGreaterThan(300);
   return canvas;
 }
 
-test('shows only the backdrop until the model loads, without shifting the stage', async ({ page }) => {
+test('shows only the backdrop until the model loads, without shifting the stage', async ({
+  page,
+}) => {
   let intercept!: (route: Route) => void;
-  const download = new Promise<Route>((resolve) => { intercept = resolve; });
+  const download = new Promise<Route>((resolve) => {
+    intercept = resolve;
+  });
   await page.route(modelPath, intercept, { times: 1 });
   await page.goto('/compare');
   await select(page, 'Impact Drake');
@@ -43,31 +45,54 @@ test('loads on demand, respects reduced motion, orbits and resets', async ({ pag
   const errors: string[] = [];
   const models: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('request', (r) => { if (r.url().endsWith('.glb')) models.push(r.url()); });
+  page.on('console', (m) => {
+    if (m.type() === 'error') {
+      errors.push(m.text());
+    }
+  });
+  page.on('request', (r) => {
+    if (r.url().endsWith('.glb')) {
+      models.push(r.url());
+    }
+  });
   await page.goto('/compare');
   expect(models).toHaveLength(0);
   await select(page, 'Impact Drake');
   const canvas = page.getByLabel(canvasLabel);
   await expect(canvas).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start rotation' })).toBeVisible();
-  await expect.poll(() => canvas.evaluate((el) => (el as HTMLCanvasElement).width)).toBeGreaterThan(300);
+  await expect
+    .poll(() => canvas.evaluate((el) => (el as HTMLCanvasElement).width))
+    .toBeGreaterThan(300);
   await canvas.focus();
   const start = await shot(canvas);
   expect(start.equals(await shot(canvas))).toBe(true);
-  const coloured = await page.evaluate(async (bytes) => {
-    const image = await createImageBitmap(new Blob([Uint8Array.from(bytes)], { type: 'image/png' }));
-    const context = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
-    context.drawImage(image, 0, 0);
-    const pixels = context.getImageData(0, 0, image.width, image.height).data;
-    let red = 0, blue = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] > 100 && pixels[i] > pixels[i+1] * 2 && pixels[i] > pixels[i+2] * 2) red++;
-      if (pixels[i+2] > 100 && pixels[i+2] > pixels[i] * 2) blue++;
-    }
-    image.close();
-    return { red, blue };
-  }, [...start]);
+  const coloured = await page.evaluate(
+    async (bytes) => {
+      const image = await createImageBitmap(
+        new Blob([Uint8Array.from(bytes)], { type: 'image/png' }),
+      );
+      const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+      if (!context) {
+        throw new Error('Canvas 2D unavailable');
+      }
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let red = 0,
+        blue = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] > 100 && pixels[i] > pixels[i + 1] * 2 && pixels[i] > pixels[i + 2] * 2) {
+          red++;
+        }
+        if (pixels[i + 2] > 100 && pixels[i + 2] > pixels[i] * 2) {
+          blue++;
+        }
+      }
+      image.close();
+      return { red, blue };
+    },
+    [...start],
+  );
   expect(coloured.red).toBeGreaterThan(500);
   expect(coloured.blue).toBeGreaterThan(200);
   expect(models.length).toBeGreaterThan(0);
@@ -80,7 +105,12 @@ test('loads on demand, respects reduced motion, orbits and resets', async ({ pag
     const sizes = [];
     for (const im of json.images) {
       const view = json.bufferViews[im.bufferView];
-      const blob = new Blob([buffer.slice(28 + length + view.byteOffset, 28 + length + view.byteOffset + view.byteLength)]);
+      const blob = new Blob([
+        buffer.slice(
+          28 + length + view.byteOffset,
+          28 + length + view.byteOffset + view.byteLength,
+        ),
+      ]);
       const bitmap = await createImageBitmap(blob);
       sizes.push([bitmap.width, bitmap.height]);
       bitmap.close();
@@ -90,7 +120,7 @@ test('loads on demand, respects reduced motion, orbits and resets', async ({ pag
   expect(pixels).toContainEqual([512, 512]);
   expect(pixels).toContainEqual([128, 128]);
 
-  const box = (await canvas.boundingBox())!;
+  const box = await boundsOf(canvas);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 75, box.y + box.height / 2 - 35, { steps: 8 });
@@ -132,16 +162,21 @@ for (const [left, right] of [
   test(`renders ${left} and ${right} independently`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', (m) => {
+      if (m.type() === 'error') {
+        errors.push(m.text());
+      }
+    });
     await page.goto('/compare');
     await select(page, left);
     await select(page, right);
-    const first = page.getByLabel('Interactive 3D model of ' + left);
-    const second = page.getByLabel('Interactive 3D model of ' + right);
+    const first = page.getByLabel(`Interactive 3D model of ${left}`);
+    const second = page.getByLabel(`Interactive 3D model of ${right}`);
     await expect(first).toBeVisible();
     await expect(second).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start rotation' })).toHaveCount(2);
-    const a = await shot(first), b = await shot(second);
+    const a = await shot(first),
+      b = await shot(second);
     expect(a.equals(b)).toBe(false);
     await first.press('ArrowRight');
     expect(a.equals(await shot(first))).toBe(false);
@@ -152,11 +187,17 @@ for (const [left, right] of [
   });
 }
 
-test('autoplays, pauses, honours live motion preferences and remounts cleanly', async ({ page }) => {
+test('autoplays, pauses, honours live motion preferences and remounts cleanly', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.text().includes('Too many active WebGL contexts')) errors.push(m.text()); });
+  page.on('console', (m) => {
+    if (m.text().includes('Too many active WebGL contexts')) {
+      errors.push(m.text());
+    }
+  });
   const canvas = await open(page);
   const pause = page.getByRole('button', { name: 'Pause rotation' });
   const play = page.getByRole('button', { name: 'Start rotation' });
@@ -169,7 +210,10 @@ test('autoplays, pauses, honours live motion preferences and remounts cleanly', 
   await expect(controls.getByRole('button')).toHaveCount(2);
   await expect(controls).toHaveText('');
   await expect(pause).toHaveCSS('cursor', 'pointer');
-  await expect(controls.getByRole('button', { name: 'Reset 3D view' })).toHaveCSS('cursor', 'pointer');
+  await expect(controls.getByRole('button', { name: 'Reset 3D view' })).toHaveCSS(
+    'cursor',
+    'pointer',
+  );
   await pause.click();
   await expect(play).toHaveCSS('cursor', 'pointer');
   const still = await shot(canvas);
@@ -197,26 +241,36 @@ test('autoplays, pauses, honours live motion preferences and remounts cleanly', 
   expect(errors).toEqual([]);
 });
 
-test('mobile touch orbits; the icon buttons sit below the canvas on the right', async ({ browser }) => {
+test('mobile touch orbits; the icon buttons sit below the canvas on the right', async ({
+  browser,
+  baseURL,
+}) => {
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2,
-    isMobile: true, hasTouch: true, reducedMotion: 'reduce',
-    baseURL: 'http://127.0.0.1:4178',
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+    baseURL,
   });
   try {
     const page = await context.newPage();
     const canvas = await open(page);
     const initial = await shot(canvas);
-    const box = (await canvas.boundingBox())!;
+    const box = await boundsOf(canvas);
     const cdp = await context.newCDPSession(page);
-    const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + box.height / 2);
+    const x = Math.round(box.x + box.width / 2),
+      y = Math.round(box.y + box.height / 2);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 65, y: y - 35 }] });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: x + 65, y: y - 35 }],
+    });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     expect(initial.equals(await shot(canvas))).toBe(false);
     const controls = page.getByRole('group', { name: '3D view controls' });
-    const bounds = (await controls.boundingBox())!;
-    const surface = (await canvas.boundingBox())!;
+    const bounds = await boundsOf(controls);
+    const surface = await boundsOf(canvas);
     expect(bounds.x).toBeGreaterThan(surface.x + surface.width / 2);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(surface.x + surface.width);
     expect(bounds.y).toBeGreaterThanOrEqual(surface.y + surface.height);
@@ -224,7 +278,9 @@ test('mobile touch orbits; the icon buttons sit below the canvas on the right', 
     await expect(page.getByRole('button', { name: 'Pause rotation' })).toBeVisible();
     await page.getByRole('button', { name: 'Reset 3D view' }).tap();
     await expect(page.getByRole('button', { name: 'Start rotation' })).toBeVisible();
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+  }
 });
 
 test('returns to the catalogue photo on HTTP failure or WebGL context loss', async ({ page }) => {
@@ -235,8 +291,13 @@ test('returns to the catalogue photo on HTTP failure or WebGL context loss', asy
   await expect(page.getByAltText('Impact Drake 9-60LR')).toBeVisible();
   await page.unroute(modelPath);
   const canvas = await open(page);
-  await canvas.evaluate((el) => (el as HTMLCanvasElement).getContext('webgl2')!
-    .getExtension('WEBGL_lose_context')!.loseContext());
+  await canvas.evaluate((el) => {
+    const ext = (el as HTMLCanvasElement).getContext('webgl2')?.getExtension('WEBGL_lose_context');
+    if (!ext) {
+      throw new Error('WEBGL_lose_context unavailable');
+    }
+    ext.loseContext();
+  });
   await expect(page.locator('canvas')).toHaveCount(0);
   await expect(page.getByAltText('Impact Drake 9-60LR')).toBeVisible();
   await expect(page.getByRole('group', { name: '3D view controls' })).toHaveCount(0);

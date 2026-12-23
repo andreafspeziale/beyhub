@@ -1,73 +1,21 @@
-export interface BladeStats {
-  attack: number;
-  defense: number;
-  stamina: number;
-}
+import type { z } from 'zod';
+import type { BeybladeSchema } from '@/schemas/beyblade.schema';
 
-export interface RatchetStats {
-  attack: number;
-  defense: number;
-  stamina: number;
-  height: number;
-}
+export type Beyblade = z.infer<typeof BeybladeSchema>;
+export type TotalStats = Beyblade['blade'];
+export type CompositionStrategy = 'balanced' | keyof TotalStats;
 
-export interface BitStats {
-  attack: number;
-  defense: number;
-  stamina: number;
-  dash: number;
-  burst: number;
-}
-
-export type BeybladeType = 'Attack' | 'Defense' | 'Stamina' | 'Balance';
-
-export interface Beyblade {
-  id: string;
+interface SelectedPart<Stats> {
   name: string;
-  type: BeybladeType;
-  bladeName: string;
-  ratchetName: string;
-  bitName: string;
-  blade: BladeStats;
-  ratchet: RatchetStats;
-  bit: BitStats;
-  image: string;
-  model?: string;
-}
-
-export interface TotalStats {
-  attack: number;
-  defense: number;
-  stamina: number;
-}
-
-export type CompositionStrategy = 'balanced' | 'attack' | 'defense' | 'stamina';
-
-export interface BladeComponent {
-  name: string;
-  stats: BladeStats;
-  fromBeybladeId: string;
-  fromBeybladeName: string;
-}
-
-export interface RatchetComponent {
-  name: string;
-  stats: RatchetStats;
-  fromBeybladeId: string;
-  fromBeybladeName: string;
-}
-
-export interface BitComponent {
-  name: string;
-  stats: BitStats;
+  stats: Stats;
   fromBeybladeId: string;
   fromBeybladeName: string;
 }
 
 export interface CompositionResult {
-  blade: BladeComponent;
-  ratchet: RatchetComponent;
-  bit: BitComponent;
+  blade: SelectedPart<Beyblade['blade']>;
+  ratchet: SelectedPart<Beyblade['ratchet']>;
+  bit: SelectedPart<Beyblade['bit']>;
   totalStats: TotalStats;
   strategy: CompositionStrategy;
 }

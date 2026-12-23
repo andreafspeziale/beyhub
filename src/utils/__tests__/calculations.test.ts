@@ -56,6 +56,16 @@ describe('calculateWinProbability', () => {
     expect(result).toBeGreaterThan(50);
   });
 
+  it('returns an even split for two zero scores', () => {
+    const stats = { attack: 0, defense: 0, stamina: 0 };
+    const empty = createMockBeyblade({
+      blade: stats,
+      ratchet: { ...stats, height: 60 },
+      bit: { ...stats, dash: 0, burst: 0 },
+    });
+    expect(calculateWinProbability(empty, empty)).toBe(50);
+  });
+
   it('clamps probability between 5% and 95%', () => {
     const maxStats = createMockBeyblade({
       blade: { attack: 100, defense: 100, stamina: 100 },
@@ -67,8 +77,7 @@ describe('calculateWinProbability', () => {
       ratchet: { attack: 1, defense: 1, stamina: 1, height: 1 },
       bit: { attack: 1, defense: 1, stamina: 1, dash: 1, burst: 1 },
     });
-    const result = calculateWinProbability(maxStats, minStats);
-    expect(result).toBeLessThanOrEqual(95);
-    expect(result).toBeGreaterThanOrEqual(5);
+    expect(calculateWinProbability(maxStats, minStats)).toBe(95);
+    expect(calculateWinProbability(minStats, maxStats)).toBe(5);
   });
 });

@@ -1,6 +1,6 @@
 import { Focus, Pause, Play } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ImageWithFallback } from '@/components/common/ImageWithFallback';
+import { BeybladeImage } from '@/components/common/BeybladeImage';
 import { Button } from '@/components/ui/button';
 import type { Beyblade } from '@/types/beyblade';
 import type { mountBeybladePreview } from './mountBeybladePreview';
@@ -11,7 +11,15 @@ type Preview = Awaited<ReturnType<typeof mountBeybladePreview>>;
 const controlClassName =
   'cursor-pointer bg-card dark:border-border dark:bg-card dark:hover:bg-accent';
 
-export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; modelSrc: string }) {
+export function BeybladePreview({ beyblade }: { beyblade: Beyblade }) {
+  return beyblade.model ? (
+    <InteractivePreview key={beyblade.model} beyblade={beyblade} modelSrc={beyblade.model} />
+  ) : (
+    <BeybladeImage beyblade={beyblade} />
+  );
+}
+
+function InteractivePreview({ beyblade, modelSrc }: { beyblade: Beyblade; modelSrc: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const preview = useRef<Preview | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
@@ -72,14 +80,7 @@ export function BeybladePreview({ beyblade, modelSrc }: { beyblade: Beyblade; mo
   }, [modelSrc]);
 
   if (status === 'unavailable') {
-    return (
-      <ImageWithFallback
-        src={beyblade.image}
-        alt={beyblade.name}
-        name={beyblade.name}
-        className="h-48 w-full"
-      />
-    );
+    return <BeybladeImage beyblade={beyblade} />;
   }
 
   const ready = status === 'ready';

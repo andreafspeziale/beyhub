@@ -1,54 +1,29 @@
-import { useEffect, useState } from 'react';
-
-type Theme = 'light' | 'dark';
-
-const THEME_KEY = 'beyhub-theme';
-
-function getInitialTheme(): Theme {
-  if (typeof window === 'undefined') {
-    return 'dark';
-  }
-
-  const stored = localStorage.getItem(THEME_KEY) as Theme | null;
-  if (stored === 'light' || stored === 'dark') {
-    return stored;
-  }
-
-  // Default to dark theme
-  return 'dark';
-}
+import { useCallback, useEffect, useState } from 'react';
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  // index.html applies the saved theme before React starts.
+  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const toggleTheme = useCallback(() => setIsDark((dark) => !dark), []);
 
   useEffect(() => {
-    const root = document.documentElement;
-
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('beyhub-theme', isDark ? 'dark' : 'light');
+    } catch {
+      // The in-memory preference still works if the browser blocks storage.
     }
+  }, [isDark]);
 
-    localStorage.setItem(THEME_KEY, theme);
-  }, [theme]);
-
-  // Keyboard shortcut: Cmd+D (Mac) or Ctrl+D (Windows/Linux)
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'd') {
-        e.preventDefault();
-        setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key === 'd') {
+        event.preventDefault();
+        toggleTheme();
       }
-    };
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [toggleTheme]);
 
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
-
-  return { theme, setTheme, toggleTheme };
+  return { isDark, toggleTheme };
 }

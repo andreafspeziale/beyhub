@@ -25,7 +25,7 @@
         "dash": 35,
         "burst": 80
       },
-      "image": "/assets/beyblades/impact_drake_9_60LR.png",
+      "image": "/assets/beyblades/impact_drake_9_60LR.webp",
       "model": "/assets/beyblades/models/impact_drake_9_60LR.glb"
     },
     {
@@ -53,7 +53,7 @@
         "dash": 10,
         "burst": 30
       },
-      "image": "/assets/beyblades/hover_wyvern_3_85N.png",
+      "image": "/assets/beyblades/hover_wyvern_3_85N.webp",
       "model": "/assets/beyblades/models/hover_wyvern_3_85N.glb"
     },
     {
@@ -81,7 +81,7 @@
         "dash": 35,
         "burst": 80
       },
-      "image": "/assets/beyblades/sword_dran_3_60F.png",
+      "image": "/assets/beyblades/sword_dran_3_60F.webp",
       "model": "/assets/beyblades/models/sword_dran_3_60F.glb"
     },
     {
@@ -109,7 +109,7 @@
         "dash": 5,
         "burst": 30
       },
-      "image": "/assets/beyblades/shinobi_shadow_1_80MN.png",
+      "image": "/assets/beyblades/shinobi_shadow_1_80MN.webp",
       "model": "/assets/beyblades/models/shinobi_shadow_1_80MN.glb"
     },
     {
@@ -137,7 +137,7 @@
         "dash": 10,
         "burst": 30
       },
-      "image": "/assets/beyblades/arrow_wizard_4_80B.png",
+      "image": "/assets/beyblades/arrow_wizard_4_80B.webp",
       "model": "/assets/beyblades/models/arrow_wizard_4_80B.glb"
     },
     {
@@ -165,7 +165,7 @@
         "dash": 10,
         "burst": 30
       },
-      "image": "/assets/beyblades/helm_knight_3_80N.png",
+      "image": "/assets/beyblades/helm_knight_3_80N.webp",
       "model": "/assets/beyblades/models/helm_knight_3_80N.glb"
     },
     {
@@ -193,7 +193,7 @@
         "dash": 30,
         "burst": 30
       },
-      "image": "/assets/beyblades/crest_leon_7_60GN.png",
+      "image": "/assets/beyblades/crest_leon_7_60GN.webp",
       "model": "/assets/beyblades/models/crest_leon_7_60GN.glb"
     },
     {
@@ -221,7 +221,7 @@
         "dash": 25,
         "burst": 80
       },
-      "image": "/assets/beyblades/claw_leon_5_60P.png",
+      "image": "/assets/beyblades/claw_leon_5_60P.webp",
       "model": "/assets/beyblades/models/claw_leon_5_60P.glb"
     }
   ]

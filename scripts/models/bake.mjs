@@ -40,7 +40,7 @@ function occlusion(model) {
   });
 }
 
-export async function bake(model, slug) {
+export async function bake(model, chip) {
   occlusion(model);
   model.scale.setScalar(0.001); // mm to glTF metres
   globalThis.FileReader = class {
@@ -54,8 +54,7 @@ export async function bake(model, slug) {
   exporter.register((writer) => ({
     async writeMaterialAsync(material, def) {
       if (material !== zinc && material !== decal) return;
-      const name = material === zinc ? 'cast-zinc.png' : `chips/${slug}.png`;
-      const png = await readFile(new URL(name, import.meta.url));
+      const png = await readFile(material === zinc ? new URL('cast-zinc.png', import.meta.url) : chip);
       const bufferView = await writer.processBufferViewImage(new Blob([png]));
       const { json } = writer;
       const source = (json.images ??= []).push({ mimeType: 'image/png', bufferView }) - 1;

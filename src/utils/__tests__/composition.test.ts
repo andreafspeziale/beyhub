@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateOptimalComposition, getStrategyLabel } from '../composition';
+import { calculateOptimalComposition } from '../composition';
 import { createMockBeyblade } from './fixtures';
 
 describe('calculateOptimalComposition', () => {
@@ -156,13 +156,56 @@ describe('calculateOptimalComposition', () => {
     expect(result?.bit.fromBeybladeId).toBe('2');
     expect(result?.bit.name).toBe('BestBit');
   });
-});
 
-describe('getStrategyLabel', () => {
-  it('returns correct labels', () => {
-    expect(getStrategyLabel('attack')).toBe('Attack');
-    expect(getStrategyLabel('defense')).toBe('Defense');
-    expect(getStrategyLabel('stamina')).toBe('Stamina');
-    expect(getStrategyLabel('balanced')).toBe('Balance');
+  it('keeps the first selected source on ties, including different ratchets with equal sums', () => {
+    const a = createMockBeyblade({
+      id: 'a',
+      name: 'Alpha',
+      ratchetName: '9-60',
+      ratchet: { attack: 13, defense: 10, stamina: 7, height: 60 },
+    });
+    const b = createMockBeyblade({
+      id: 'b',
+      name: 'Beta',
+      ratchetName: '3-85',
+      ratchet: { attack: 5, defense: 15, stamina: 10, height: 85 },
+    });
+    for (const pair of [
+      [a, b],
+      [b, a],
+    ]) {
+      const result = calculateOptimalComposition(pair, 'balanced');
+      const first = pair[0];
+      expect(result?.ratchet).toEqual({
+        name: first.ratchetName,
+        stats: first.ratchet,
+        fromBeybladeId: first.id,
+        fromBeybladeName: first.name,
+      });
+      expect(result?.blade.fromBeybladeId).toBe(first.id);
+      expect(result?.bit.fromBeybladeId).toBe(first.id);
+      expect(result?.totalStats).toEqual(
+        first === a
+          ? { attack: 83, defense: 60, stamina: 47 }
+          : { attack: 75, defense: 65, stamina: 50 },
+      );
+    }
+  });
+
+  it('uses dash and burst for the bit, not for the combined stats', () => {
+    const fast = createMockBeyblade({
+      id: 'fast',
+      bit: { attack: 25, defense: 25, stamina: 20, dash: 60, burst: 0 },
+    });
+    const tough = createMockBeyblade({
+      id: 'tough',
+      bit: { attack: 40, defense: 20, stamina: 30, dash: 0, burst: 60 },
+    });
+    const pair = [fast, tough];
+    const attack = calculateOptimalComposition(pair, 'attack');
+    expect(attack?.bit.fromBeybladeId).toBe('fast');
+    expect(attack?.totalStats).toEqual({ attack: 85, defense: 65, stamina: 50 });
+    expect(calculateOptimalComposition(pair, 'defense')?.bit.fromBeybladeId).toBe('tough');
+    expect(calculateOptimalComposition(pair, 'stamina')?.bit.fromBeybladeId).toBe('tough');
   });
 });

@@ -16,8 +16,8 @@ jobs:
           bun-version: latest
       - name: Install dependencies
         run: bun install --frozen-lockfile
-      - name: Types
-        run: bun run build:check
+      - name: Type-check and build
+        run: bun run build
       - name: Lint
         run: bun run lint
       - name: Test
