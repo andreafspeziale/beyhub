@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { mkdirSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { preview } from 'vite';
-import { photoCatalogue } from '../fixtures';
+import { statsCatalogue } from '../fixtures';
 
 // Serve a fresh build on loopback only. Keep optional GPU support out of UI exploration.
 const port = 4179;
@@ -11,11 +11,11 @@ const server = await preview({
   preview: { host: '127.0.0.1', port, strictPort: true },
   plugins: [
     {
-      name: 'photo-catalogue',
+      name: 'stats-catalogue',
       configurePreviewServer({ middlewares }) {
         middlewares.use('/data/beyblades.json', (_request, response) => {
           response.setHeader('Content-Type', 'application/json');
-          response.end(JSON.stringify(photoCatalogue));
+          response.end(JSON.stringify(statsCatalogue));
         });
       },
     },

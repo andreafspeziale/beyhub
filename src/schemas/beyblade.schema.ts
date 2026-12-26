@@ -15,7 +15,6 @@ export const BeybladeSchema = z
     blade: StatsSchema,
     ratchet: StatsSchema.extend({ height: z.int().min(0) }),
     bit: StatsSchema.extend({ dash: stat, burst: stat }),
-    image: z.string().regex(/^\/assets\/beyblades\/[\w-]+\.(webp|png|jpe?g|avif)$/),
     model: z.string().optional(),
   })
   .refine(
