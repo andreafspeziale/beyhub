@@ -23,7 +23,12 @@ export function ComparePage() {
   return (
     <div className="mx-auto w-full max-w-4xl grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-start">
       {left ? (
-        <BeybladeCard beyblade={left} opponent={right} onRemove={() => setLeft(undefined)} />
+        <BeybladeCard
+          side="left"
+          beyblade={left}
+          opponent={right}
+          onRemove={() => setLeft(undefined)}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           <BeybladeCardPlaceholder />
@@ -38,7 +43,12 @@ export function ComparePage() {
         )}
       </div>
       {right ? (
-        <BeybladeCard beyblade={right} opponent={left} onRemove={() => setRight(undefined)} />
+        <BeybladeCard
+          side="right"
+          beyblade={right}
+          opponent={left}
+          onRemove={() => setRight(undefined)}
+        />
       ) : (
         <div className="flex flex-col gap-4">
           <BeybladeCardPlaceholder />

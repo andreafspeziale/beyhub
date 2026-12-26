@@ -3,16 +3,16 @@ import { createMockBeyblade } from '../../utils/__tests__/fixtures';
 import { BeybladeDataSchema } from '../beyblade.schema';
 
 describe('static catalogue', () => {
-  const photo = createMockBeyblade();
+  const statsOnly = createMockBeyblade();
   const model = createMockBeyblade({ id: 'second', model: '/assets/beyblades/models/second.glb' });
 
-  it('accepts a photo and a model with the same blade but distinct IDs', () => {
-    const data = { beyblades: [photo, model] };
+  it('accepts entries with the same blade and distinct IDs, with or without a model', () => {
+    const data = { beyblades: [statsOnly, model] };
     expect(BeybladeDataSchema.parse(data)).toEqual(data);
   });
 
   it('points to the duplicate ID instead of silently overwriting an entry', () => {
-    const result = BeybladeDataSchema.safeParse({ beyblades: [photo, photo] });
+    const result = BeybladeDataSchema.safeParse({ beyblades: [statsOnly, statsOnly] });
     expect(result.error?.issues[0].path).toEqual(['beyblades', 1, 'id']);
   });
 
@@ -20,12 +20,12 @@ describe('static catalogue', () => {
     for (const change of [
       { model: model.model },
       { id: '../other' },
-      { image: '/assets/beyblades/../other.webp' },
-      { image: 'https://example.org/other.webp' },
+      { model: '/assets/beyblades/models/../other.glb' },
+      { model: 'https://example.org/other.glb' },
     ]) {
-      expect(BeybladeDataSchema.safeParse({ beyblades: [{ ...photo, ...change }] }).success).toBe(
-        false,
-      );
+      expect(
+        BeybladeDataSchema.safeParse({ beyblades: [{ ...statsOnly, ...change }] }).success,
+      ).toBe(false);
     }
   });
 });

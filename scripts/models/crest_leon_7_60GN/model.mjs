@@ -42,7 +42,7 @@ mount(blade,'Recess in fold',black,[facets([[19.2,18.23,19.04,3.79],[24.3,17.91,
   [30.2,18.02,20.38,4.87],[34.71,18.11,18.65,4.17]].map(([a,r,b,h])=>[
     polar(a,r,1.22),polar(a,r,h),polar(a,b,h-.16),polar(a,b,1.18),
   ]),[.08,.16,.14,.12])],7);
-const wall = facets(crest.slice(1,-2).map(([a,r,k,b,h,y])=>{
+const wall = facets(crest.slice(1,-2).map(([a,r,k,b,,y])=>{
   const edge=b-.46;
   return [polar(a,r,-3.13),polar(a,r,2.53),polar(a,k,y+.51),polar(a,edge,y-.03),
     polar(a,edge+.06,y-.51),polar(a,edge-.38,-2.72),polar(a,edge-1.09,-3.91),polar(a,r,-3.76)];

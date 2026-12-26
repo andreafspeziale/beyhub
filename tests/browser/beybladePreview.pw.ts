@@ -188,6 +188,43 @@ for (const [left, right] of [
   });
 }
 
+test('losing mouse capture mid-drag does not turn subsequent hover into rotation', async ({
+  page,
+}) => {
+  const canvas = await open(page);
+  const { x, y, width, height } = await boundsOf(canvas);
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  const initial = await shot(canvas);
+
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  // Simulate losing capture and releasing outside the document, not just outside the canvas.
+  await canvas.evaluate((el: HTMLCanvasElement) => {
+    el.addEventListener('pointermove', (event) => el.releasePointerCapture(event.pointerId), {
+      once: true,
+    });
+    window.addEventListener('pointerup', (event) => event.stopPropagation(), {
+      capture: true,
+      once: true,
+    });
+  });
+  await page.mouse.move(cx - 60, cy - 30);
+  await page.mouse.move(x - 10, y - 10);
+  await page.mouse.up();
+  const released = await shot(canvas);
+  expect(released.equals(initial)).toBe(false);
+
+  await page.mouse.move(cx, cy);
+  await page.mouse.move(cx + 50, cy + 30);
+  expect(released.equals(await shot(canvas))).toBe(true);
+
+  await page.mouse.down();
+  await page.mouse.move(cx, cy);
+  await page.mouse.up();
+  expect(released.equals(await shot(canvas))).toBe(false);
+});
+
 test('autoplays, pauses, honours live motion preferences and remounts cleanly', async ({
   page,
 }) => {
@@ -283,14 +320,16 @@ test.describe('mobile viewer', () => {
   });
 });
 
-test('returns to the catalogue photo on HTTP failure or WebGL context loss', async ({ page }) => {
+test('keeps the card usable on HTTP failure or WebGL context loss', async ({ page }) => {
+  const fallback = page.getByRole('status');
   await page.route(modelPath, (route) => route.fulfill({ status: 503, body: 'Unavailable' }));
   await page.goto('/compare');
   await select(page, 'Impact Drake');
-  await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.getByAltText('Impact Drake 9-60LR')).toBeVisible();
+  await expect(fallback).toHaveText('3D preview unavailable for Impact Drake 9-60LR');
+  await expect(page.locator('main canvas, main img')).toHaveCount(0);
   await page.unroute(modelPath);
   const canvas = await open(page);
+  const stage = await boundsOf(page.locator('.beyblade-preview-stage'));
   await canvas.evaluate((el) => {
     const ext = (el as HTMLCanvasElement).getContext('webgl2')?.getExtension('WEBGL_lose_context');
     if (!ext) {
@@ -298,9 +337,12 @@ test('returns to the catalogue photo on HTTP failure or WebGL context loss', asy
     }
     ext.loseContext();
   });
-  await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.getByAltText('Impact Drake 9-60LR')).toBeVisible();
+  await expect(fallback).toHaveText('3D preview unavailable for Impact Drake 9-60LR');
+  expect(await boundsOf(fallback)).toEqual(stage);
+  await expect(page.locator('main canvas, main img')).toHaveCount(0);
   await expect(page.getByRole('group', { name: '3D view controls' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Details' }).click();
+  await expect(page.getByText('Burst')).toBeVisible();
 });
 
 test('does not render continuously when still or when scrolled out of view', async ({ page }) => {
@@ -313,20 +355,27 @@ test('does not render continuously when still or when scrolled out of view', asy
     };
   });
   const canvas = await open(page);
+  const stage = page.locator('.beyblade-preview-stage');
   const calls = () => canvas.getAttribute('data-draws');
+  // Count actual frames: software WebGL can take longer than a fixed sleep to draw once.
+  const callsAfterFrames = (count: number) =>
+    canvas.evaluate(async (el, frames) => {
+      for (let i = 0; i < frames; i++) {
+        await new Promise<number>(requestAnimationFrame);
+      }
+      return el.getAttribute('data-draws');
+    }, count);
+  await expect(stage).toBeInViewport();
   await expect.poll(calls).not.toBeNull();
-  await page.waitForTimeout(120);
-  const still = await calls();
-  await page.waitForTimeout(160);
-  expect(await calls()).toBe(still);
+  const still = await callsAfterFrames(2);
+  expect(await callsAfterFrames(10)).toBe(still);
   await page.getByRole('button', { name: 'Start rotation' }).click();
   await expect.poll(calls).not.toBe(still);
   await page.addStyleTag({ content: 'body::after {content:"";display:block;height:2000px}' });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.waitForTimeout(150);
-  const hidden = await calls();
-  await page.waitForTimeout(200);
-  expect(await calls()).toBe(hidden);
+  await expect(stage).not.toBeInViewport();
+  const hidden = await callsAfterFrames(2);
+  expect(await callsAfterFrames(10)).toBe(hidden);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(calls).not.toBe(hidden);
 });

@@ -2,7 +2,7 @@ import { mount, printChip, recess, steel, zinc } from './assembly.mjs';
 import { facets, fluted, lathe, plate, polar } from './geometry.mjs';
 
 // Back the clear moulding with a deeper colour. The print sits in a narrow retaining lip.
-export function chipWell(blade, body, bezel, radius, height, angle = 0) {
+export function chipWell(blade, body, bezel, radius, height) {
   const r = radius, h = height;
   mount(blade, 'Hub bowl', body, [lathe([
     [0,-3.37],[15.55,-3.37],[15.71,-3.08],[15.69,1.28],[15.48,1.65],
@@ -23,7 +23,7 @@ export function chipWell(blade, body, bezel, radius, height, angle = 0) {
     lathe([[r-.12,h-.51],[r+.64,h-.62],[r+.56,h-.11],[r+.29,h+.14],
       [r+.15,h+.16],[r-.05,h+.07],[r-.12,h-.51]], 80),
   ]);
-  printChip(blade, r, h, angle);
+  printChip(blade, r, h);
 }
 
 // The metal tabs in the BX release bridge the bowl and narrow above the print.

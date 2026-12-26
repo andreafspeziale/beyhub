@@ -17,7 +17,8 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { assembleBeyblade } from './assembleBeyblade';
+import { loadBeybladeModel } from './loadBeybladeModel';
 
 function disposeMeshes(root: Group | Scene) {
   const geometries = new Set<BufferGeometry>();
@@ -88,45 +89,45 @@ function studioEnvironment(renderer: WebGLRenderer) {
   }
 }
 
-export async function mountBeybladePreview(
-  canvas: HTMLCanvasElement,
-  src: string,
-  signal: AbortSignal,
-) {
-  const response = await fetch(src, { signal });
-  if (!response.ok) {
-    throw new Error(`Beyblade model could not be loaded: ${response.status}`);
-  }
-  const { scene: asset } = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
-  if (signal.aborted) {
-    disposeMeshes(asset);
-    signal.throwIfAborted();
-  }
-  return createStage(canvas, asset);
+export interface ModelSources {
+  blade: string;
+  ratchet: string;
+  bit: string;
 }
 
-function createStage(canvas: HTMLCanvasElement, asset: Group) {
+export type PreviewPlacement = 'left' | 'right' | 'compose';
+
+export function mountBeybladePreview(canvas: HTMLCanvasElement, placement: PreviewPlacement) {
+  const compose = placement === 'compose';
   const scene = new Scene();
   const model = new Group();
   const display = new Group();
+  const asset = new Group();
+  const loaded = new Map<string, Group>();
   asset.scale.setScalar(50);
   model.add(asset);
   // Leave room for the outer contact when orbiting, at the same scale for every blade.
   model.position.y = 0.12;
   model.rotation.y = -0.5;
-  display.rotation.z = 0.24;
+  // Tilt the display, not the spinning model: both Beyblades keep their real handedness.
+  const tilt = 0.24;
+  display.rotation.z = placement === 'right' ? -tilt : tilt;
   display.add(model);
   scene.add(display);
 
   let frame = 0;
   let disposed = false;
-  const cleanups: (() => void)[] = [() => disposeMeshes(scene)];
+  const cleanups: (() => void)[] = [];
   function dispose() {
     if (disposed) {
       return;
     }
     disposed = true;
     cancelAnimationFrame(frame);
+    for (const source of loaded.values()) {
+      disposeMeshes(source);
+    }
+    loaded.clear();
     for (const cleanup of cleanups.reverse()) {
       cleanup();
     }
@@ -146,19 +147,10 @@ function createStage(canvas: HTMLCanvasElement, asset: Group) {
     const key = new DirectionalLight(0xfff3e2, 1.42);
     key.position.set(-5, 9, 5);
     scene.add(key, new HemisphereLight(0xf2f8ff, 0xcccffd, 0.62));
-    asset.traverse((object) => {
-      if (!(object instanceof Mesh)) {
-        return;
-      }
-      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-        if (material.map) {
-          material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        }
-      }
-    });
 
     const camera = new OrthographicCamera(-2, 2, 2, -2, 0.1, 20);
-    camera.position.set(0, 3.6, 5.6);
+    // A slightly lower angle keeps the chosen ratchet and bit visible in Compose.
+    camera.position.set(0, compose ? 2.25 : 3.6, 5.6);
     const controls = new OrbitControls(camera, canvas);
     cleanups.push(() => controls.dispose());
     controls.enablePan = false;
@@ -171,11 +163,38 @@ function createStage(canvas: HTMLCanvasElement, asset: Group) {
     controls.update();
     controls.saveState();
 
+    // End the orbit if capture is lost or the browser never delivers pointerup.
+    let mouseDrag: number | undefined;
+    function guardMouseDrag({ type, pointerId, pointerType, buttons }: PointerEvent) {
+      if (pointerType !== 'mouse') {
+        return;
+      }
+      if (type === 'pointerdown') {
+        mouseDrag = pointerId;
+      } else if (type === 'pointerup' || type === 'pointercancel') {
+        mouseDrag = undefined;
+      } else if (mouseDrag === pointerId && (type === 'lostpointercapture' || buttons === 0)) {
+        canvas.dispatchEvent(new PointerEvent('pointercancel', { pointerId, pointerType }));
+      }
+    }
+    const pointerEvents = [
+      'pointerdown',
+      'pointerup',
+      'pointercancel',
+      'lostpointercapture',
+      'pointermove',
+    ] as const;
+    for (const type of pointerEvents) {
+      // Cancel before OrbitControls can apply the first button-free move to the camera.
+      canvas.addEventListener(type, guardMouseDrag, true);
+      cleanups.push(() => canvas.removeEventListener(type, guardMouseDrag, true));
+    }
+
     let previousTime: number | undefined;
     let spinning = false;
     let inView = true;
     function requestRender() {
-      if (!disposed && inView && !document.hidden && !frame) {
+      if (!disposed && asset.children.length && inView && !document.hidden && !frame) {
         frame = requestAnimationFrame(render);
       }
     }
@@ -233,6 +252,57 @@ function createStage(canvas: HTMLCanvasElement, asset: Group) {
     cleanups.push(() => observer.disconnect());
     resize();
 
+    async function show({ blade, ratchet, bit }: ModelSources, signal: AbortSignal) {
+      // One stage, one GLB per distinct source, no resources kept for previous results.
+      const needed = new Set([blade, ratchet, bit]);
+      asset.clear();
+      for (const [url, source] of loaded) {
+        if (!needed.has(url)) {
+          disposeMeshes(source);
+          loaded.delete(url);
+        }
+      }
+      const missing = [...needed].filter((url) => !loaded.has(url));
+      await Promise.all(
+        missing.map(async (url) => {
+          const source = await loadBeybladeModel(url, signal, compose);
+          if (signal.aborted || disposed) {
+            disposeMeshes(source);
+            return;
+          }
+          loaded.set(url, source);
+        }),
+      );
+      signal.throwIfAborted();
+
+      const top = loaded.get(blade);
+      const middle = loaded.get(ratchet);
+      const bottom = loaded.get(bit);
+      if (!top || !middle || !bottom) {
+        throw new Error('Incomplete assembly');
+      }
+      asset.add(needed.size === 1 ? top : assembleBeyblade(top, middle, bottom));
+      asset.traverse((object) => {
+        if (!(object instanceof Mesh)) {
+          return;
+        }
+        for (const material of Array.isArray(object.material)
+          ? object.material
+          : [object.material]) {
+          if (material.map) {
+            material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+          }
+        }
+      });
+      // Draw the new assembly before the canvas is revealed, including when paused.
+      cancelAnimationFrame(frame);
+      frame = 0;
+      previousTime = undefined;
+      if (inView && !document.hidden) {
+        render(performance.now());
+      }
+    }
+
     function onKeyDown(event: KeyboardEvent) {
       if (event.altKey || event.metaKey || event.ctrlKey) {
         return;
@@ -259,6 +329,7 @@ function createStage(canvas: HTMLCanvasElement, asset: Group) {
     cleanups.push(() => canvas.removeEventListener('keydown', onKeyDown));
 
     return {
+      show,
       setSpinning(value: boolean) {
         spinning = value;
         previousTime = undefined;

@@ -41,8 +41,9 @@ bun run release          # Run release-it (automated via GitHub Actions)
 ```
 src/
 ├── components/
-│   ├── common/          # Shared search, card header, badges, images and stats
-│   ├── comparison/      # Compare cards, 3D viewer, win probability
+│   ├── common/          # Shared search, card header, badges, details and stats
+│   ├── comparison/      # Compare cards and win probability
+│   ├── preview/         # Shared 3D viewer and assembly of the selected parts
 │   ├── compose/         # Compose page feature components (SelectableBeybladeCard, etc.)
 │   ├── error/           # React Router error fallback
 │   ├── layout/          # Shared layout, navigation, footer and theme toggle
@@ -59,7 +60,7 @@ src/
 └── main.tsx             # Entry point
 ```
 
-The static catalogue lives in `public/data/beyblades.json`. Add photo-only entries without `model`. See [README.md](README.md) for extension points and [docs/models.md](docs/models.md) for 3D inputs and verification. The calculator keeps the first selected source on ties; do not change ranking rules as a side effect of refactoring.
+The static catalogue lives in `public/data/beyblades.json`. Omit `model` for stats-only entries. Both pages use the shared viewer; missing models must not block calculations. See [README.md](README.md) for extension points and [docs/models.md](docs/models.md) for 3D inputs and verification. The calculator keeps the first selected source on ties; do not change ranking rules as a side effect of refactoring.
 
 ## Git Workflow
 
@@ -296,4 +297,4 @@ Shared part metadata and strategy labels live in `src/constants/`. `TypeBadge` o
 
 ### Common Components
 
-Reuse `BeybladeSearch`, `BeybladeHeader`, `BeybladeImage` and the stats displays in `src/components/common/`. Neither page should import components from the other feature.
+Reuse `BeybladeSearch`, `BeybladeHeader`, `CardDetails` and the stats displays in `src/components/common/`. Neither page should import components from the other feature.

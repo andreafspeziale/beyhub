@@ -16,7 +16,6 @@ export function readCatalogue() {
       return url;
     }
 
-    requireFile(new URL(`.${entry.image}`, publicDir));
     if (!entry.model) {
       return { ...entry, recipe: null };
     }
