@@ -1,10 +1,12 @@
 import { readFile } from 'node:fs/promises';
-import { Box3, Mesh, MeshPhysicalMaterial, Raycaster, Texture, Vector3 } from 'three';
+import { Box3, type Group, Mesh, MeshPhysicalMaterial, Raycaster, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
+import { assembleBeyblade } from '../../src/components/preview/assembleBeyblade';
 import { readCatalogue } from '../catalogue';
 
 const catalogue = readCatalogue();
+const models = new Map<string, Group>();
 // Clearance class, overall bit length, and projection below the ratchet (mm).
 const dimensions: Record<string, [number, number, number]> = {
   impact_drake_9_60LR: [51, 28.7, 11.3],
@@ -35,6 +37,7 @@ for (const entry of catalogue) {
   const bytes = Uint8Array.from(await readFile(entry.recipe.output));
   const { scene } = await loader.parseAsync(bytes.buffer, '');
   scene.updateMatrixWorld(true);
+  models.set(id, scene);
 
   function part(name: string) {
     const object = scene.getObjectByName(name);
@@ -172,3 +175,47 @@ for (const entry of catalogue) {
     });
   });
 }
+
+function model(id: string) {
+  const scene = models.get(id);
+  if (!scene) {
+    throw new Error(`Missing test model: ${id}`);
+  }
+  return scene;
+}
+
+it('mounts the chosen parts without changing the donors or the exposed bit length', () => {
+  const drake = model('impact_drake_9_60LR');
+  const dran = model('sword_dran_3_60F');
+  const leon = model('crest_leon_7_60GN');
+  const mixed = assembleBeyblade(dran, leon, drake);
+  mixed.updateMatrixWorld(true);
+  const [blade, ratchet, bit] = mixed.children;
+  expect(mixed.children.map((part) => part.name)).toEqual(['Blade', 'Ratchet', 'Bit']);
+  expect(blade.getObjectByName('Gear_chip')).toBeDefined();
+  expect(blade.children.map((part) => part.name)).toEqual(
+    dran.getObjectByName('Blade')?.children.map((part) => part.name),
+  );
+  expect(ratchet.getObjectByName('7-60_crown')).toBeDefined();
+  expect(ratchet.rotation.y).toBeCloseTo(Math.PI / 7);
+  expect(bit.getObjectByName('Low_Rush_spindle')).toBeDefined();
+  expect(drake.getObjectByName('Bit')?.position.y).toBe(0);
+  const seat = new Box3().setFromObject(ratchet, true).min.y;
+  expect((seat - new Box3().setFromObject(bit, true).min.y) * 1000).toBeCloseTo(11.3, 2);
+});
+
+it('seats a tall donor bit under a short ratchet without piercing a recessed chip', () => {
+  const shadow = model('shinobi_shadow_1_80MN');
+  const dran = model('sword_dran_3_60F');
+  const mixed = assembleBeyblade(shadow, dran, shadow);
+  mixed.updateMatrixWorld(true);
+  const chip = mixed.getObjectByName('Gear_chip');
+  if (!chip) {
+    throw new Error('Missing chip');
+  }
+  const bit = new Box3().setFromObject(mixed.children[2], true);
+  const socket = new Box3().setFromObject(mixed.children[1], true);
+  expect((socket.min.y - bit.min.y) * 1000).toBeCloseTo(12.4, 2);
+  expect(bit.max.y).toBeLessThan(new Box3().setFromObject(chip, true).min.y);
+  expect(shadow.getObjectByName('MN_spindle')?.scale.y).toBe(1);
+});

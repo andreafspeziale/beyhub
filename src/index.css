@@ -21,22 +21,13 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
   /* Mellow theme colors */
   --color-mellow-red: var(--mellow-red);
   --color-mellow-green: var(--mellow-green);
-  --color-mellow-yellow: var(--mellow-yellow);
   --color-mellow-blue: var(--mellow-blue);
   --color-mellow-magenta: var(--mellow-magenta);
   --color-mellow-cyan: var(--mellow-cyan);
@@ -68,16 +59,9 @@
   /* Mellow colors - slightly deeper for light background contrast */
   --mellow-red: #d4736a;
   --mellow-green: #6a9a78;
-  --mellow-yellow: #c99b7a;
   --mellow-blue: #8b7fb8;
   --mellow-magenta: #c47aaf;
   --mellow-cyan: #c95f82;
-  /* Charts */
-  --chart-1: #d4736a;
-  --chart-2: #6a9a78;
-  --chart-3: #8b7fb8;
-  --chart-4: #c47aaf;
-  --chart-5: #c99b7a;
 }
 
 /* Mellow Dark Theme */
@@ -105,16 +89,9 @@
   /* Mellow colors */
   --mellow-red: #f5a191;
   --mellow-green: #90b99f;
-  --mellow-yellow: #e6b99d;
   --mellow-blue: #aca1cf;
   --mellow-magenta: #e29eca;
   --mellow-cyan: #ea83a5;
-  /* Charts */
-  --chart-1: #f5a191;
-  --chart-2: #90b99f;
-  --chart-3: #aca1cf;
-  --chart-4: #e29eca;
-  --chart-5: #e6b99d;
 }
 
 @layer base {

@@ -1,31 +1,43 @@
 import { ArrowRight } from 'lucide-react';
+import { CardDetails } from '@/components/common/CardDetails';
 import { StatBars, StatGrid } from '@/components/common/Stats';
 import { TypeBadge } from '@/components/common/TypeBadge';
+import { CompositionPreview } from '@/components/preview/BeybladePreview';
 import { Card, CardContent } from '@/components/ui/card';
 import { PARTS } from '@/constants/beyblade.constants';
 import { STRATEGY_LABELS } from '@/constants/strategy.constants';
 import { cn } from '@/lib/utils';
-import type { CompositionResult } from '@/types/beyblade';
+import type { Beyblade, CompositionResult } from '@/types/beyblade';
 
-export function CompositionResultCard({ result }: { result: CompositionResult }) {
+interface CompositionResultCardProps {
+  result: CompositionResult;
+  selected: readonly Beyblade[];
+}
+
+export function CompositionResultCard({ result, selected }: CompositionResultCardProps) {
   const label = STRATEGY_LABELS[result.strategy];
   return (
-    <Card className="w-full h-full">
+    <Card className="w-full min-w-0">
       <CardContent className="p-4 space-y-4">
         <div className="text-center space-y-2">
           <h3 className="text-lg font-semibold">Best Composition</h3>
-          <div className="flex items-center justify-center gap-1.5">
+          <div className="flex min-h-5.5 items-center justify-center gap-1.5">
             <span aria-hidden="true" className="inline-flex">
               <TypeBadge type={label} />
             </span>
             <span className="text-sm text-muted-foreground">{label}</span>
           </div>
         </div>
-        <div className="space-y-3">
+        <CompositionPreview result={result} selected={selected} />
+        {/* With stats closed, the three panels align the result with two rows of cards. */}
+        <div className="grid min-h-90 gap-3 md:min-h-[calc(var(--preview-height)+6.5rem)]">
           {PARTS.map(({ key, label, icon: Icon, color }) => {
             const part = result[key];
             return (
-              <div key={key} className="p-3 rounded-lg bg-muted/50 space-y-2">
+              <div
+                key={key}
+                className="flex flex-col justify-evenly rounded-lg bg-muted/50 px-3 py-1"
+              >
                 <div className="flex items-center gap-2">
                   <Icon className={cn('size-4 shrink-0', color)} />
                   <span className="font-medium text-sm">{label}</span>
@@ -41,38 +53,10 @@ export function CompositionResultCard({ result }: { result: CompositionResult })
             );
           })}
         </div>
-        <div className="pt-4 border-t space-y-3">
-          <h4 className="font-semibold text-center">Combined Stats</h4>
+        <CardDetails label="Combined Stats">
           <StatBars stats={result.totalStats} maxValue={300} />
-        </div>
+        </CardDetails>
       </CardContent>
     </Card>
-  );
-}
-
-export function CompositionResultPlaceholder() {
-  return (
-    <div
-      aria-hidden="true"
-      className="w-full h-full rounded-lg border-2 border-dashed border-muted-foreground/30 bg-transparent"
-    >
-      <div className="p-4 space-y-4 h-full flex flex-col">
-        {/* Header - matches title + badges row */}
-        <div className="text-center space-y-2">
-          <div className="h-7 w-28 mx-auto rounded bg-muted-foreground/10" />
-          <div className="h-5 w-20 mx-auto rounded-full bg-muted-foreground/10" />
-        </div>
-
-        {/* Content area - expands to fill available space */}
-        <div className="flex-1 min-h-48 rounded bg-muted-foreground/5 p-4 flex flex-col justify-center space-y-3">
-          {PARTS.map(({ key, icon: Icon }) => (
-            <div key={key} className="flex items-center gap-3">
-              <Icon className="size-5 text-muted-foreground/30" />
-              <div className="h-4 flex-1 rounded bg-muted-foreground/10" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }

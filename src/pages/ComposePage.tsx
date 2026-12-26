@@ -1,15 +1,9 @@
 import { useState } from 'react';
 import { BeybladeSearch } from '@/components/common/BeybladeSearch';
-import {
-  CompositionResultCard,
-  CompositionResultPlaceholder,
-} from '@/components/compose/CompositionResultCard';
-import {
-  SelectableBeybladeCard,
-  SelectableBeybladeCardPlaceholder,
-} from '@/components/compose/SelectableBeybladeCard';
+import { ComposeCardPlaceholder } from '@/components/compose/ComposeCardPlaceholder';
+import { CompositionResultCard } from '@/components/compose/CompositionResultCard';
+import { SelectableBeybladeCard } from '@/components/compose/SelectableBeybladeCard';
 import { StrategySelector } from '@/components/compose/StrategySelector';
-import { cn } from '@/lib/utils';
 import type { Beyblade, CompositionStrategy } from '@/types/beyblade';
 import { calculateOptimalComposition } from '@/utils/composition';
 import { useCatalogue } from './Catalogue';
@@ -19,8 +13,7 @@ export function ComposePage() {
   const [selected, setSelected] = useState<Beyblade[]>([]);
   const [strategy, setStrategy] = useState<CompositionStrategy>('balanced');
   const result = calculateOptimalComposition(selected, strategy);
-  // The search stays under the next slot. The third column is reserved for the result.
-  const nextColumn = selected.length % 2 === 0 ? 'sm:col-start-1' : 'sm:col-start-2';
+  const remaining = beyblades.length - selected.length;
 
   function add(beyblade: Beyblade) {
     setSelected((items) =>
@@ -33,37 +26,37 @@ export function ComposePage() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-6">
+    <div className="flex flex-col items-center gap-3 sm:gap-6 max-sm:[&_[data-slot=card]]:py-0 max-sm:[&_h3]:text-base/7">
       <StrategySelector strategy={strategy} onStrategyChange={setStrategy} />
-      <div className="w-full max-w-6xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {selected.map((beyblade) => (
-          <div key={beyblade.id} className="min-w-0 lg:odd:col-start-1">
-            <SelectableBeybladeCard beyblade={beyblade} onRemove={remove} />
-          </div>
-        ))}
-        <div className={nextColumn}>
-          <SelectableBeybladeCardPlaceholder />
+      {/* Leave space for the header, strategy picker, card padding, search and footer. */}
+      <div className="grid w-full max-w-[75rem] grid-cols-1 items-start gap-4 [--preview-height:clamp(10.5rem,100svh_-_34.5rem,16rem)] md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-4 lg:col-span-2 lg:grid-cols-2">
+          {selected.map((beyblade) => (
+            <SelectableBeybladeCard key={beyblade.id} beyblade={beyblade} onRemove={remove} />
+          ))}
+          {remaining > 0 && (
+            <div className="flex flex-col gap-2 sm:gap-4">
+              <ComposeCardPlaceholder />
+              <BeybladeSearch
+                beyblades={beyblades}
+                excludeIds={selected.map((b) => b.id)}
+                onSelect={add}
+              />
+            </div>
+          )}
+          {remaining > 1 && selected.length % 2 === 0 && (
+            <div className="hidden lg:block">
+              <ComposeCardPlaceholder />
+            </div>
+          )}
         </div>
-        {selected.length === 0 && (
-          <div className="hidden sm:block">
-            <SelectableBeybladeCardPlaceholder />
+        {result ? (
+          <CompositionResultCard result={result} selected={selected} />
+        ) : (
+          <div className="hidden md:block">
+            <ComposeCardPlaceholder result />
           </div>
         )}
-        <div className={nextColumn}>
-          <BeybladeSearch
-            beyblades={beyblades}
-            excludeIds={selected.map((b) => b.id)}
-            onSelect={add}
-          />
-        </div>
-        <div
-          className={cn(
-            'sm:col-span-2 lg:col-span-1 lg:col-start-3 lg:row-start-1',
-            result && 'lg:row-span-2',
-          )}
-        >
-          {result ? <CompositionResultCard result={result} /> : <CompositionResultPlaceholder />}
-        </div>
       </div>
     </div>
   );

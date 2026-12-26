@@ -11,27 +11,28 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open the URL printed by Vite (normally http://localhost:5173). Use **Cmd/Ctrl + K** to search and **Cmd/Ctrl + D** to switch themes. The theme works even if browser storage is unavailable.
+Open the URL printed by Vite (normally http://localhost:5173). **Cmd/Ctrl + K** opens search when a slot is available. **Cmd/Ctrl + D** switches themes, even if browser storage is unavailable.
 
-- **Compare**: pick two Beyblades, expand **Details** to compare parts, and inspect each 3D model independently. Drag, touch or use the arrow keys. **Play/Pause** toggles rotation; **Reset** stops rotation and restores the initial view. Reduced motion disables autoplay. Win Rate is a stat-based estimate, not a battle simulation.
-- **Compose**: select at least two Beyblades and choose a strategy. Each part is ranked separately. **Ties keep the first selected source**; reordering equal-scoring parts can change the displayed totals. The Bit can earn extra points for Dash and Burst, but those bonuses do not change the combined Attack, Defense and Stamina stats.
+- **Compare**: pick two Beyblades and expand **Details** to compare their parts. The models tilt in opposite directions. **Win Rate** is a stat-based estimate, not a battle simulation.
+- **Compose**: select at least two Beyblades and choose a strategy. **Best Composition** ranks Blade, Ratchet and Bit separately and assembles the winning parts in 3D. **Ties keep the first selected source**. Dash and Burst can affect which Bit wins, but their bonuses are not added to the Attack, Defense and Stamina totals shown under **Combined Stats**.
+
+On both pages, models start rotating automatically unless reduced motion is enabled. Drag with a mouse or finger, or focus a model and use the arrow keys. **Play/Pause** controls each model independently. **Reset** stops rotation and restores the initial view.
 
 ## Where to make a change
 
 | Change | Start here |
 | --- | --- |
-| Add a Beyblade | [Static catalogue](public/data/beyblades.json) and its local image. See below. |
+| Add a Beyblade | [Static catalogue](public/data/beyblades.json) and optional 3D model. See below. |
 | Add a page | Create a component in `src/pages/`. Register the path, label and component together in [App.tsx](src/App.tsx). Catalogue pages share the loader and navigation. Put routes that do not need data outside the catalogue group, like the not-found page. |
 | Change scores | [Comparison](src/utils/calculations.ts) and [composition](src/utils/composition.ts) are pure functions. Keep labels and icons out of them. |
-| Change cards or search | `src/components/common/` owns shared controls, images and stats. Page-specific interactions live in `comparison/` and `compose/`. Selections reset on page change. |
-| Change the viewer or build a model | [Model notes, references and limitations](docs/models.md). Three.js loads only when Compare needs a model. |
+| Change cards or search | `src/components/common/` owns shared controls, card headers and stats. Page-specific interactions live in `comparison/` and `compose/`. Selections reset on page change. |
+| Change the viewer or build a model | Both pages use the [shared viewer](src/components/preview/) and load Three.js on demand. See [model notes, references and limitations](docs/models.md). |
 
 ## Add a Beyblade
 
 1. Add a row to [public/data/beyblades.json](public/data/beyblades.json). Copy an existing entry, give it a unique, stable ID (letters, digits, underscores and hyphens), and provide the source for the stats in the PR. Keep the file order intentional: search starts with the first three available entries.
-2. Add a local image under `public/assets/beyblades/`. Set `image` to its public path, e.g. `/assets/beyblades/impact_drake_9_60LR.webp`. Prefer a transparent WebP, 512 px high. PNG, JPEG and AVIF are also accepted. To convert an original with libwebp: `cwebp -resize 0 512 -q 92 -alpha_q 100 -m 6 -sharp_yuv input.png -o output.webp`.
-3. **Omit `model` for a photo-only entry.** No component, recipe or test list needs editing. For a 3D entry, follow [the recipe instructions](docs/models.md#rebuild-and-verify). Compose always uses the image. Compare uses it if the model is absent or fails; a missing image has a local placeholder.
-4. Run `bun test` before committing. The browser and the offline tools share [the Zod schema](src/schemas/beyblade.schema.ts); only offline checks touch the filesystem.
+2. For a 3D preview, follow [the recipe instructions](docs/models.md#rebuild-and-verify). Omit `model` to add a stats-only entry. If a model or WebGL is unavailable, the card keeps its size and shows “3D preview unavailable”. Comparison, part selection and stats still work.
+3. Run `bun test` before committing. The browser and the offline tools share [the Zod schema](src/schemas/beyblade.schema.ts); only offline checks touch the filesystem.
 
 ## Verification
 
@@ -50,7 +51,7 @@ Open the URL printed by Vite (normally http://localhost:5173). Use **Cmd/Ctrl + 
 
 ### Pull requests and discovery
 
-[**Test**](.github/workflows/test.yml) runs on PRs and pushes to `develop` and `main`. The single `test` check fails on build, lint, Bun or Playwright failures. The smoke suite always runs. Changes affecting Compare, shared UI, models, data, dependencies or browser infrastructure also run WebGL. If the base commit is missing, the full suite runs. Model regeneration stays local.
+[**Test**](.github/workflows/test.yml) runs on pushes to `develop` and `main` and on PRs targeting either branch. The single `test` check fails on build, lint, Bun or Playwright failures. The smoke suite always runs. Changes affecting either page, shared UI, models, data, dependencies or browser infrastructure also run WebGL. If the base commit is missing, the full suite runs. Model regeneration stays local.
 
 After the deterministic checks pass, the same job runs **Bombadil** for up to 30 seconds. Failures emit a warning without failing the check or blocking a release. If a trace was produced, download `bombadil-trace` from the failed step's workflow run within seven days.
 
