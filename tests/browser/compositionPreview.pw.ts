@@ -36,7 +36,8 @@ test('Compose fills the original slots with independently rotating 3D views', as
   expect(await boundsOf(slots.first())).toEqual(second);
 
   await select(page, 'Sword Dran');
-  await expect(pause).toHaveCount(3);
+  // The second pick initializes two WebGL contexts together while the first is spinning.
+  await expect(pause).toHaveCount(3, { timeout: 15_000 });
   await expect(page.getByRole('tablist')).toBeInViewport();
   expect(assets).toEqual(['impact_drake_9_60LR.glb', 'sword_dran_3_60F.glb']);
   for (const [i, frame] of frames.entries()) {

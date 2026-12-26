@@ -355,20 +355,27 @@ test('does not render continuously when still or when scrolled out of view', asy
     };
   });
   const canvas = await open(page);
+  const stage = page.locator('.beyblade-preview-stage');
   const calls = () => canvas.getAttribute('data-draws');
+  // Count actual frames: software WebGL can take longer than a fixed sleep to draw once.
+  const callsAfterFrames = (count: number) =>
+    canvas.evaluate(async (el, frames) => {
+      for (let i = 0; i < frames; i++) {
+        await new Promise<number>(requestAnimationFrame);
+      }
+      return el.getAttribute('data-draws');
+    }, count);
+  await expect(stage).toBeInViewport();
   await expect.poll(calls).not.toBeNull();
-  await page.waitForTimeout(120);
-  const still = await calls();
-  await page.waitForTimeout(160);
-  expect(await calls()).toBe(still);
+  const still = await callsAfterFrames(2);
+  expect(await callsAfterFrames(10)).toBe(still);
   await page.getByRole('button', { name: 'Start rotation' }).click();
   await expect.poll(calls).not.toBe(still);
   await page.addStyleTag({ content: 'body::after {content:"";display:block;height:2000px}' });
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.waitForTimeout(150);
-  const hidden = await calls();
-  await page.waitForTimeout(200);
-  expect(await calls()).toBe(hidden);
+  await expect(stage).not.toBeInViewport();
+  const hidden = await callsAfterFrames(2);
+  expect(await callsAfterFrames(10)).toBe(hidden);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(calls).not.toBe(hidden);
 });
