@@ -1,13 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
-import { photoCatalogue } from '../fixtures';
+import { statsCatalogue } from '../fixtures';
 import { boundsOf, select } from './helpers';
 
 const catalogue = '**/data/beyblades.json';
 const search = (page: Page) => page.getByRole('button', { name: 'Type a Beyblade' });
 
-function photosOnly(page: Page) {
-  return page.route(catalogue, (route) => route.fulfill({ json: photoCatalogue }));
-}
+test.beforeEach(async ({ page }) => {
+  await page.route(catalogue, (route) => route.fulfill({ json: statsCatalogue }));
+});
 
 test('shares data across routes but keeps selections local, even with storage blocked', async ({
   page,
@@ -31,18 +31,21 @@ test('shares data across routes but keeps selections local, even with storage bl
       },
     });
   });
-  await photosOnly(page);
   await page.goto('/');
   await expect(page).toHaveURL(/\/compare$/);
   await select(page, 'Impact Drake');
-  await expect(page.getByAltText('Impact Drake 9-60LR')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(
+    '3D preview unavailable for Impact Drake 9-60LR',
+  );
   await page.keyboard.press('Control+d');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   await page.getByRole('link', { name: 'Compose' }).click();
   await expect(page.getByRole('tablist')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
   await select(page, 'Hover Wyvern');
-  await expect(page.getByAltText('Hover Wyvern 3-85N')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(
+    '3D preview unavailable for Hover Wyvern 3-85N',
+  );
   await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/compare$/);
@@ -75,7 +78,6 @@ test('unknown URLs and catalogue failures keep the navigation usable', async ({ 
 test('search supports the keyboard, trims spaces and refills the left slot without duplicates', async ({
   page,
 }) => {
-  await photosOnly(page);
   await page.goto('/compare');
   await expect(search(page)).toBeVisible();
   await page.keyboard.press('Control+k');
@@ -85,7 +87,7 @@ test('search supports the keyboard, trims spaces and refills the left slot witho
   await query.fill('  sWoRd DrAn  ');
   await expect(page.getByRole('option')).toHaveCount(1);
   await query.press('Enter');
-  await expect(page.getByAltText('Sword Dran 3-60F')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sword Dran 3-60F' })).toBeVisible();
   await select(page, 'Impact Drake');
   await expect(page.getByText('Win Rate')).toHaveCount(1);
   const remove = page.getByRole('button', { name: 'Remove Sword Dran 3-60F' });
@@ -108,24 +110,26 @@ test('search supports the keyboard, trims spaces and refills the left slot witho
   await expect(page.getByText('Burst')).toBeVisible();
 });
 
-test('a missing photo has an accessible local fallback and does not break the next selection', async ({
+test('an unavailable preview keeps its slot without image requests or 3D controls', async ({
   page,
 }) => {
-  const external: string[] = [];
-  await page.route('https://**', (route) => {
-    external.push(route.request().url());
-    return route.abort();
+  const images: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'image') {
+      images.push(request.url());
+    }
   });
-  await page.route('**/impact_drake_9_60LR.webp', (route) => route.fulfill({ status: 404 }));
   await page.goto('/compose');
+  const slot = await boundsOf(page.locator('main .beyblade-preview-slot').first());
   await select(page, 'Impact Drake');
-  await expect(
-    page.getByRole('img', { name: 'Image unavailable for Impact Drake 9-60LR' }),
-  ).toBeVisible();
+  const fallback = page.getByRole('status');
+  await expect(fallback).toBeVisible();
+  expect(await boundsOf(fallback)).toEqual(slot);
+  await expect(page.locator('main img, main canvas, main fieldset')).toHaveCount(0);
   await page.getByRole('button', { name: 'Remove Impact Drake 9-60LR' }).click();
   await select(page, 'Crest Leon');
-  await page.getByAltText('Crest Leon 7-60GN').evaluate((im: HTMLImageElement) => im.decode());
-  expect(external).toEqual([]);
+  await expect(fallback).toHaveText('3D preview unavailable for Crest Leon 7-60GN');
+  expect(images).toEqual([]);
 });
 
 test('Compose replaces parts from a removed source even when two Beyblades remain', async ({
@@ -138,6 +142,7 @@ test('Compose replaces parts from a removed source even when two Beyblades remai
   await select(page, 'Hover Wyvern');
 
   const sources = page.getByText(/^from /);
+  await expect(page.locator('canvas')).toHaveCount(0);
   const fromSword = sources.filter({ hasText: 'Sword Dran' });
   await expect(fromSword).toHaveCount(1);
   await page.getByRole('button', { name: 'Remove Sword Dran 3-60F' }).click();
@@ -146,12 +151,30 @@ test('Compose replaces parts from a removed source even when two Beyblades remai
   await expect(fromSword).toHaveCount(0);
 });
 
+test('Compose only offers slots for Beyblades that are still available', async ({ page }) => {
+  await page.goto('/compose');
+  for (const { name } of statsCatalogue.beyblades) {
+    await select(page, name);
+  }
+  const slots = page.locator('main .border-dashed:visible');
+  await expect(slots).toHaveCount(0);
+  await expect(search(page)).toHaveCount(0);
+  await page
+    .getByRole('button', { name: /^Remove / })
+    .last()
+    .click();
+  await expect(slots).toHaveCount(1);
+  await expect(search(page)).toBeVisible();
+});
+
 test.describe('touch cards', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   test('keeps named strategies, visible actions and a single responsive result', async ({
     page,
   }) => {
     await page.goto('/compose');
+    await expect(search(page)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(844);
     for (const name of ['Balance', 'Attack', 'Defense', 'Stamina']) {
       await expect(page.getByRole('tab', { name })).toBeVisible();
     }
@@ -161,6 +184,12 @@ test.describe('touch cards', () => {
     await expect(remove).toHaveCSS('opacity', '1');
     const result = page.getByText('Best Composition', { exact: true });
     await expect(result).toHaveCount(1);
+    const slot = await boundsOf(page.locator('main .border-dashed:visible'));
+    const trigger = await boundsOf(search(page));
+    const second = page.getByRole('heading', { name: 'Hover Wyvern 3-85N' });
+    expect(slot.y).toBeGreaterThan((await boundsOf(second)).y);
+    expect(trigger.y).toBeGreaterThan(slot.y + slot.height);
+    expect((await boundsOf(result)).y).toBeGreaterThan(trigger.y + trigger.height);
     await expect(page.getByText('9-60', { exact: true })).toHaveCount(2);
     await page.getByRole('tab', { name: 'Defense' }).tap();
     await expect(page.getByText('3-85', { exact: true })).toHaveCount(2);

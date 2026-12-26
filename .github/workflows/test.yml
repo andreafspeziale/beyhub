@@ -31,8 +31,7 @@ jobs:
           if git diff --quiet "$BASE" HEAD -- \
             src public scripts tests/browser index.html package.json bun.lock \
             '*.config.ts' 'tsconfig*.json' .github/workflows/test.yml \
-            ':!src/components/compose' ':!src/pages/ComposePage.tsx' ':!src/utils/composition.ts' \
-            ':!src/constants/strategy.constants.ts' ':!src/**/__tests__/**' ':!tests/browser/catalogue.pw.ts'; then
+            ':!src/**/__tests__/**' ':!tests/browser/catalogue.pw.ts'; then
             bun run test:browser catalogue.pw.ts
           else
             bun run test:browser

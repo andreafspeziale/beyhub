@@ -1,5 +1,5 @@
 import { Command as CommandIcon, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Command,
   CommandEmpty,
@@ -19,6 +19,7 @@ interface BeybladeSearchProps {
 }
 
 export function BeybladeSearch({ beyblades, excludeIds, onSelect }: BeybladeSearchProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
@@ -31,6 +32,7 @@ export function BeybladeSearch({ beyblades, excludeIds, onSelect }: BeybladeSear
     function openSearch(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
         event.preventDefault();
+        trigger.current?.scrollIntoView({ block: 'nearest' });
         setOpen(true);
       }
     }
@@ -42,6 +44,7 @@ export function BeybladeSearch({ beyblades, excludeIds, onSelect }: BeybladeSear
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
+          ref={trigger}
           type="button"
           className="w-full flex items-center gap-2 px-4 py-3 border rounded-lg bg-background hover:bg-accent transition-colors text-left cursor-pointer"
           aria-keyshortcuts="Meta+k Control+k"
@@ -78,6 +81,8 @@ export function BeybladeSearch({ beyblades, excludeIds, onSelect }: BeybladeSear
                   key={beyblade.id}
                   value={beyblade.id}
                   onSelect={() => {
+                    // Restore focus before a new row moves the search below the viewport.
+                    trigger.current?.focus({ preventScroll: true });
                     onSelect(beyblade);
                     setOpen(false);
                     setSearch('');

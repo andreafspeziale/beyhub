@@ -27,7 +27,7 @@ export function finish(name, color, metalness, roughness, clearcoat = 0) {
     : new MeshStandardMaterial(props);
 }
 
-export function resin(name, color, transmission = 0.22) {
+export function resin(name, color, transmission) {
   const material = finish(name, color, 0.12, 0.21, 0.48);
   material.transmission = transmission;
   // Local millimetres: glTF applies the model's metre conversion to thickness too.
