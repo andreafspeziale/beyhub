@@ -1,6 +1,9 @@
 import { expect, type Page, type Route, test } from '@playwright/test';
 import { boundsOf, select } from './helpers';
 
+// Compose initializes multiple software WebGL contexts even when a model returns HTTP 503.
+const expectPreview = expect.configure({ timeout: 15_000 });
+
 function resultCard(page: Page) {
   return page
     .locator('main [data-slot="card"]')
@@ -31,13 +34,12 @@ test('Compose fills the original slots with independently rotating 3D views', as
   await select(page, 'Impact Drake');
   const stages = page.locator('.beyblade-preview-stage');
   const pause = page.getByRole('button', { name: 'Pause rotation' });
-  await expect(pause).toHaveCount(1);
+  await expectPreview(pause).toHaveCount(1);
   expect(assets).toEqual(['impact_drake_9_60LR.glb']);
   expect(await boundsOf(slots.first())).toEqual(second);
 
   await select(page, 'Sword Dran');
-  // The second pick initializes two WebGL contexts together while the first is spinning.
-  await expect(pause).toHaveCount(3, { timeout: 15_000 });
+  await expectPreview(pause).toHaveCount(3);
   await expect(page.getByRole('tablist')).toBeInViewport();
   expect(assets).toEqual(['impact_drake_9_60LR.glb', 'sword_dran_3_60F.glb']);
   for (const [i, frame] of frames.entries()) {
@@ -71,10 +73,10 @@ test('the result combines three sources and respects reduced motion', async ({ p
   await select(page, 'Crest Leon');
   await page.getByRole('tab', { name: 'Stamina' }).click();
   const result = resultCard(page);
-  await expect(result.getByLabel('Interactive 3D model of Sword Dran 7-60LR')).toBeVisible();
+  await expectPreview(result.getByLabel('Interactive 3D model of Sword Dran 7-60LR')).toBeVisible();
   await expect(result.locator('.beyblade-preview-stage')).not.toContainText('Sword Dran 7-60LR');
   const play = page.getByRole('button', { name: 'Start rotation' });
-  await expect(play).toHaveCount(4);
+  await expectPreview(play).toHaveCount(4);
   await expect(page.getByText(/^from /)).toHaveText([
     'from Sword Dran 3-60F',
     'from Crest Leon 7-60GN',
@@ -120,9 +122,11 @@ test('a strategy change does not cancel a download still needed by the original 
   const result = resultCard(page);
   await expect(result.locator('canvas')).toHaveAttribute('aria-hidden', 'true');
   await page.getByRole('tab', { name: 'Balance' }).click();
-  await expect(result.getByLabel('Interactive 3D model of Impact Drake 9-60LR')).toBeVisible();
+  await expectPreview(
+    result.getByLabel('Interactive 3D model of Impact Drake 9-60LR'),
+  ).toBeVisible();
   await pending.continue();
-  await expect(page.getByLabel('Interactive 3D model of Sword Dran 3-60F')).toBeVisible();
+  await expectPreview(page.getByLabel('Interactive 3D model of Sword Dran 3-60F')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start rotation' })).toHaveCount(3);
 });
 
@@ -134,7 +138,7 @@ test('a failed donor keeps the text result and the next strategy can recover', a
   await select(page, 'Impact Drake');
   await select(page, 'Sword Dran');
   const result = resultCard(page);
-  await expect(page.getByRole('status')).toHaveText([
+  await expectPreview(page.getByRole('status')).toHaveText([
     '3D preview unavailable for Sword Dran 3-60F',
     '3D preview unavailable for Impact Drake 3-60LR',
   ]);
@@ -143,5 +147,5 @@ test('a failed donor keeps the text result and the next strategy can recover', a
   await expect(result.getByText('from Sword Dran 3-60F')).toBeVisible();
   await page.unroute(path);
   await page.getByRole('tab', { name: 'Stamina' }).click();
-  await expect(result.getByLabel('Interactive 3D model of Sword Dran 9-60LR')).toBeVisible();
+  await expectPreview(result.getByLabel('Interactive 3D model of Sword Dran 9-60LR')).toBeVisible();
 });
