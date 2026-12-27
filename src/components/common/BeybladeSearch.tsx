@@ -1,5 +1,6 @@
 import { Command as CommandIcon, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { preloadPreview } from '@/components/preview/loadBeybladeModel';
 import {
   Command,
   CommandEmpty,
@@ -27,6 +28,14 @@ export function BeybladeSearch({ beyblades, excludeIds, onSelect }: BeybladeSear
   const results = query
     ? available.filter((b) => b.name.toLowerCase().includes(query))
     : available.slice(0, 3);
+
+  const hasModels = available.some((b) => b.model);
+  const match = query && results.length === 1 ? results[0].model : undefined;
+  useEffect(() => {
+    if (open && hasModels) {
+      return preloadPreview(match);
+    }
+  }, [open, hasModels, match]);
 
   useEffect(() => {
     function openSearch(event: KeyboardEvent) {

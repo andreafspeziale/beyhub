@@ -1,8 +1,9 @@
-import { expect, type Locator, type Page, type Route, test } from '@playwright/test';
-import { boundsOf, select } from './helpers';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { boundsOf, holdNextRequest, select } from './helpers';
 
 const canvasLabel = 'Interactive 3D model of Impact Drake 9-60LR';
 const modelPath = '**/assets/beyblades/models/impact_drake_9_60LR.glb';
+const viewerPath = '**/mountBeybladePreview.ts*';
 
 const shot = (canvas: Locator) =>
   canvas.screenshot({ style: 'canvas { box-shadow: none !important; }' });
@@ -18,27 +19,52 @@ async function open(page: Page) {
   return canvas;
 }
 
-test('shows only the backdrop until the model loads, without shifting the stage', async ({
+test('search warms the viewer and hands one matching download to the card without shifting it', async ({
   page,
 }) => {
-  let intercept!: (route: Route) => void;
-  const download = new Promise<Route>((resolve) => {
-    intercept = resolve;
+  const models: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('.glb')) {
+      models.push(request.url());
+    }
   });
-  await page.route(modelPath, intercept, { times: 1 });
+  const download = await holdNextRequest(page, modelPath);
   await page.goto('/compare');
-  await select(page, 'Impact Drake');
-  const request = await download;
+  await expect(page.getByRole('button', { name: 'Type a Beyblade' })).toBeVisible();
+  const viewer = page.waitForRequest(viewerPath);
+  await page.keyboard.press('Control+k');
+  await viewer;
+  const query = page.getByRole('combobox');
+  await query.fill('Leon');
+  await expect(page.getByRole('option')).toHaveCount(2);
+  expect(models).toEqual([]);
+  await query.fill('Impact Drake');
+  const route = await download.pending;
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await query.press('Enter');
   const stage = page.locator('.beyblade-preview-stage');
   await expect(stage).toBeVisible();
   await expect(stage.locator('img, button')).toHaveCount(0);
   await expect(stage.locator('canvas')).toBeHidden();
   const bounds = await stage.boundingBox();
 
-  await request.continue();
+  await route.continue();
   await expect(stage.locator('canvas')).toBeVisible();
   await expect(stage.getByRole('button')).toHaveCount(2);
   expect(await stage.boundingBox()).toEqual(bounds);
+  expect(models).toEqual([route.request().url()]);
+});
+
+test('closing search cancels an unselected model', async ({ page }) => {
+  const download = await holdNextRequest(page, modelPath);
+  await page.goto('/compare');
+  await page.getByRole('button', { name: 'Type a Beyblade' }).click();
+  await page.getByRole('combobox').fill('Impact Drake');
+  const route = await download.pending;
+  const cancelled = page.waitForEvent('requestfailed', (r) => r === route.request());
+  await page.keyboard.press('Escape');
+  await cancelled;
+  await expect(page.locator('canvas')).toHaveCount(0);
 });
 
 test('loads on demand, respects reduced motion, orbits and resets', async ({ page }) => {
@@ -320,14 +346,42 @@ test.describe('mobile viewer', () => {
   });
 });
 
-test('keeps the card usable on HTTP failure or WebGL context loss', async ({ page }) => {
-  const fallback = page.getByRole('status');
+test('Data Saver waits for selection, then requests the model even while the viewer is pending', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } });
+  });
+  const viewer = await holdNextRequest(page, viewerPath);
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().endsWith('.glb') || r.url().includes('mountBeybladePreview')) {
+      requests.push(r.url());
+    }
+  });
   await page.route(modelPath, (route) => route.fulfill({ status: 503, body: 'Unavailable' }));
   await page.goto('/compare');
-  await select(page, 'Impact Drake');
-  await expect(fallback).toHaveText('3D preview unavailable for Impact Drake 9-60LR');
+  await page.getByRole('button', { name: 'Type a Beyblade' }).click();
+  const query = page.getByRole('combobox');
+  await query.fill('Impact Drake');
+  await expect(page.getByRole('option')).toHaveCount(1);
+  expect(requests).toEqual([]);
+  const model = page.waitForResponse(modelPath);
+  await query.press('Enter');
+  const [route, response] = await Promise.all([viewer.pending, model]);
+  expect(response.status()).toBe(503);
+  await route.continue();
+  await expect(page.getByRole('status')).toHaveText(
+    '3D preview unavailable for Impact Drake 9-60LR',
+  );
   await expect(page.locator('main canvas, main img')).toHaveCount(0);
-  await page.unroute(modelPath);
+  expect(errors).toEqual([]);
+});
+
+test('keeps the card usable on WebGL context loss', async ({ page }) => {
+  const fallback = page.getByRole('status');
   const canvas = await open(page);
   const stage = await boundsOf(page.locator('.beyblade-preview-stage'));
   await canvas.evaluate((el) => {

@@ -8,9 +8,11 @@ In **Compare**, select **Impact Drake 9-60LR**. Drag, use touch or focus the can
 
 In **Compose**, select Impact Drake, Sword Dran and Crest Leon, then choose **Stamina**. The result combines Sword Dran’s blade, Crest Leon’s 7-60 and Impact Drake’s LR. All views use the same initial angle and rotate on load unless reduced motion is enabled. Pause, drag or reset each one independently. Switching strategy keeps the result’s camera and play state. The cards and the result share GLB downloads while selected, not Three.js objects. Removing the last consumer releases the bytes and cancels any pending download.
 
+Opening search loads the viewer code if any available entry has a model. A nonempty query with a single match starts fetching just its GLB. Changing the match or closing search cancels an unused download. With Data Saver enabled in a supporting browser, both requests wait for selection. The viewer can initialize while the GLB downloads.
+
 Both pages keep the preview area in place if the model is absent, a download fails or WebGL is unavailable or lost. A text notice replaces the controls. The parts and stats remain usable.
 
-The viewer stops drawing at rest, while offscreen or in a hidden tab. The drawing buffer is capped at 1.6 million pixels. Each metre-scale GLB is under 1.5 MB, with separate `Blade`, `Ratchet` and `Bit` nodes. Three.js is loaded on demand. The cast-zinc normal tile and the 512px chip print are embedded in the asset.
+The viewer stops drawing at rest, while offscreen or in a hidden tab. The drawing buffer is capped at 1.6 million pixels. Each metre-scale GLB is under 1.5 MB, with separate `Blade`, `Ratchet` and `Bit` nodes. The cast-zinc normal tile and the 512px chip print are embedded in the asset.
 
 [Composition](../src/components/preview/assembleBeyblade.ts) uses the named part groups in millimetres under a common root scale. Keep the blade socket aligned and preserve the `Gear_chip` and `*_spindle` names. The bit moves by the difference between ratchet seats. If necessary, its spindle is shortened slightly to keep it below the chip. Shading comes from the original parts, not a new bake for each combination.
 

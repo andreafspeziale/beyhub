@@ -1,4 +1,4 @@
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { ModelSources } from './mountBeybladePreview';
 
 interface Download {
   bytes: Promise<ArrayBuffer>;
@@ -21,28 +21,44 @@ function sharedGlb(url: string, signal: AbortSignal) {
   let download = downloads.get(url);
   if (!download) {
     const controller = new AbortController();
-    download = { bytes: fetchGlb(url, controller.signal), controller, users: 0 };
+    const bytes = fetchGlb(url, controller.signal);
+    download = { bytes, controller, users: 0 };
     downloads.set(url, download);
+    controller.signal.addEventListener('abort', () => downloads.delete(url), { once: true });
+    // A request can fail before Three.js loads. Evict it so the next selection can retry.
+    void bytes.catch(() => controller.abort());
   }
   download.users++;
   signal.addEventListener(
     'abort',
     () => {
-      if (--download.users === 0) {
-        downloads.delete(url);
-        download.controller.abort();
-      }
+      // A search or Strict Mode cleanup can hand the download to a card in the same commit.
+      queueMicrotask(() => {
+        if (--download.users === 0) {
+          download.controller.abort();
+        }
+      });
     },
     { once: true },
   );
   return download.bytes;
 }
 
-export async function loadBeybladeModel(url: string, signal: AbortSignal, share: boolean) {
-  signal.throwIfAborted();
-  const bytes = await (share ? sharedGlb(url, signal) : fetchGlb(url, signal));
-  signal.throwIfAborted();
-  // Share bytes, never Three.js resources: each viewer disposes its own meshes and textures.
-  const { scene } = await new GLTFLoader().parseAsync(bytes, '');
-  return scene;
+export function preloadPreview(model?: string) {
+  const { connection } = navigator as Navigator & { connection?: { saveData: boolean } };
+  if (connection?.saveData) {
+    return;
+  }
+  // Selection handles viewer failures. A speculative load must not interrupt search.
+  void import('./mountBeybladePreview').catch(() => undefined);
+  if (model) {
+    const controller = new AbortController();
+    void sharedGlb(model, controller.signal);
+    return () => controller.abort();
+  }
+}
+
+export function downloadModels({ blade, ratchet, bit }: ModelSources, signal: AbortSignal) {
+  const urls = new Set([blade, ratchet, bit]);
+  return new Map([...urls].map((url) => [url, sharedGlb(url, signal)]));
 }

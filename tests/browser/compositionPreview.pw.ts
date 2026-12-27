@@ -1,5 +1,5 @@
-import { expect, type Page, type Route, test } from '@playwright/test';
-import { boundsOf, select } from './helpers';
+import { expect, type Page, test } from '@playwright/test';
+import { boundsOf, holdNextRequest, select } from './helpers';
 
 // Compose initializes multiple software WebGL contexts even when a model returns HTTP 503.
 const expectPreview = expect.configure({ timeout: 15_000 });
@@ -109,16 +109,12 @@ test('the result combines three sources and respects reduced motion', async ({ p
 test('a strategy change does not cancel a download still needed by the original card', async ({
   page,
 }) => {
-  let hold!: (route: Route) => void;
-  const download = new Promise<Route>((resolve) => {
-    hold = resolve;
-  });
-  await page.route('**/sword_dran_3_60F.glb', hold, { times: 1 });
+  const download = await holdNextRequest(page, '**/sword_dran_3_60F.glb');
   await page.goto('/compose');
   await page.getByRole('tab', { name: 'Attack' }).click();
   await select(page, 'Impact Drake');
   await select(page, 'Sword Dran');
-  const pending = await download;
+  const pending = await download.pending;
   const result = resultCard(page);
   await expect(result.locator('canvas')).toHaveAttribute('aria-hidden', 'true');
   await page.getByRole('tab', { name: 'Balance' }).click();

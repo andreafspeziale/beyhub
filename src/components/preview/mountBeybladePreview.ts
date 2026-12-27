@@ -17,8 +17,8 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { assembleBeyblade } from './assembleBeyblade';
-import { loadBeybladeModel } from './loadBeybladeModel';
 
 function disposeMeshes(root: Group | Scene) {
   const geometries = new Set<BufferGeometry>();
@@ -252,20 +252,27 @@ export function mountBeybladePreview(canvas: HTMLCanvasElement, placement: Previ
     cleanups.push(() => observer.disconnect());
     resize();
 
-    async function show({ blade, ratchet, bit }: ModelSources, signal: AbortSignal) {
-      // One stage, one GLB per distinct source, no resources kept for previous results.
-      const needed = new Set([blade, ratchet, bit]);
+    async function show(
+      { blade, ratchet, bit }: ModelSources,
+      models: ReadonlyMap<string, Promise<ArrayBuffer>>,
+      signal: AbortSignal,
+    ) {
       asset.clear();
       for (const [url, source] of loaded) {
-        if (!needed.has(url)) {
+        if (!models.has(url)) {
           disposeMeshes(source);
           loaded.delete(url);
         }
       }
-      const missing = [...needed].filter((url) => !loaded.has(url));
+      // Share bytes, never Three.js resources: each viewer disposes its own meshes and textures.
       await Promise.all(
-        missing.map(async (url) => {
-          const source = await loadBeybladeModel(url, signal, compose);
+        Array.from(models, async ([url, download]) => {
+          if (loaded.has(url)) {
+            return;
+          }
+          const bytes = await download;
+          signal.throwIfAborted();
+          const { scene: source } = await new GLTFLoader().parseAsync(bytes, '');
           if (signal.aborted || disposed) {
             disposeMeshes(source);
             return;
@@ -281,7 +288,7 @@ export function mountBeybladePreview(canvas: HTMLCanvasElement, placement: Previ
       if (!top || !middle || !bottom) {
         throw new Error('Incomplete assembly');
       }
-      asset.add(needed.size === 1 ? top : assembleBeyblade(top, middle, bottom));
+      asset.add(models.size === 1 ? top : assembleBeyblade(top, middle, bottom));
       asset.traverse((object) => {
         if (!(object instanceof Mesh)) {
           return;
