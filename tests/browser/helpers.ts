@@ -1,4 +1,13 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
+
+export async function holdNextRequest(page: Page, path: string) {
+  let hold!: (route: Route) => void;
+  const pending = new Promise<Route>((resolve) => {
+    hold = resolve;
+  });
+  await page.route(path, hold, { times: 1 });
+  return { pending };
+}
 
 export async function select(page: Page, name: string) {
   await page.getByRole('button', { name: 'Type a Beyblade' }).click();
