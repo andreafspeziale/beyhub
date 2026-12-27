@@ -2,6 +2,7 @@ import { Focus, Pause, Play } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { Beyblade, CompositionResult } from '@/types/beyblade';
+import { downloadModels } from './loadBeybladeModel';
 import type { ModelSources, mountBeybladePreview, PreviewPlacement } from './mountBeybladePreview';
 import './BeybladePreview.css';
 
@@ -96,6 +97,7 @@ function InteractivePreview({ name, blade, ratchet, bit, placement }: Interactiv
     }
     reducedMotion.addEventListener('change', pauseForReducedMotion, { signal });
     canvas.addEventListener('webglcontextlost', unavailable, { signal });
+    const models = downloadModels(sources, signal);
     void import('./mountBeybladePreview')
       .then(async ({ mountBeybladePreview: mount }) => {
         if (signal.aborted) {
@@ -107,7 +109,7 @@ function InteractivePreview({ name, blade, ratchet, bit, placement }: Interactiv
           preview.current.setSpinning(autoplay);
           setSpinning(autoplay);
         }
-        await preview.current.show(sources, signal);
+        await preview.current.show(sources, models, signal);
         if (!signal.aborted) {
           setOutcome({ sources, ready: true });
         }
