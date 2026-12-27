@@ -2,29 +2,31 @@ import { createBrowserRouter, Link, Navigate } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { ErrorFallback } from '@/components/error/ErrorFallback';
 import { Layout } from '@/components/layout/Layout';
+import { comparePage, composePage } from '@/constants/pages';
 import { catalogueRoute } from '@/pages/Catalogue';
 
 const cataloguePages = [
   {
-    path: '/compare',
-    label: 'Compare',
+    path: comparePage.path,
     lazy: async () => ({ Component: (await import('@/pages/ComparePage')).ComparePage }),
   },
   {
-    path: '/compose',
-    label: 'Compose',
+    path: composePage.path,
     lazy: async () => ({ Component: (await import('@/pages/ComposePage')).ComposePage }),
   },
 ];
 
 const router = createBrowserRouter([
   {
-    element: <Layout pages={cataloguePages} />,
+    element: <Layout />,
     ErrorBoundary: ErrorFallback,
     children: [
       {
         ...catalogueRoute,
-        children: [{ index: true, element: <Navigate to="/compare" replace /> }, ...cataloguePages],
+        children: [
+          { index: true, element: <Navigate to={comparePage.path} replace /> },
+          ...cataloguePages,
+        ],
       },
       {
         path: '*',
