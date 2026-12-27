@@ -9,6 +9,35 @@ test.beforeEach(async ({ page }) => {
   await page.route(catalogue, (route) => route.fulfill({ json: statsCatalogue }));
 });
 
+test.describe('social previews', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('each route serves a card without JavaScript', async ({ page, request }) => {
+    const image = await request.get('/social.png');
+    expect(image.headers()['content-type']).toContain('image/png');
+    const png = await image.body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+
+    for (const path of ['/', '/compare', '/compose']) {
+      await page.goto(path);
+      const url = `https://beyhub.vercel.app${path === '/' ? '/compare' : path}`;
+      await expect(page).toHaveTitle(path === '/compose' ? /Combo Builder/ : /Compare Beyblade X/);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', url);
+      await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', url);
+      await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+        'content',
+        'summary_large_image',
+      );
+      for (const tag of ['property="og:image"', 'name="twitter:image"']) {
+        await expect(page.locator(`meta[${tag}]`)).toHaveAttribute(
+          'content',
+          'https://beyhub.vercel.app/social.png',
+        );
+      }
+    }
+  });
+});
+
 test('shares data across routes but keeps selections local, even with storage blocked', async ({
   page,
 }) => {
@@ -40,6 +69,7 @@ test('shares data across routes but keeps selections local, even with storage bl
   await page.keyboard.press('Control+d');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   await page.getByRole('link', { name: 'Compose' }).click();
+  await expect(page).toHaveTitle(/Combo Builder/);
   await expect(page.getByRole('tablist')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
   await select(page, 'Hover Wyvern');
@@ -49,6 +79,7 @@ test('shares data across routes but keeps selections local, even with storage bl
   await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/compare$/);
+  await expect(page).toHaveTitle(/Compare Beyblade X/);
   await expect(page.getByRole('tablist')).toHaveCount(0);
   await expect(search(page)).toHaveCount(1);
   await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(0);
