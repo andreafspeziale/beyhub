@@ -23,7 +23,8 @@ On both pages, models start rotating automatically unless reduced motion is enab
 | Change | Start here |
 | --- | --- |
 | Add a Beyblade | [Static catalogue](public/data/beyblades.json) and optional 3D model. See below. |
-| Add a page | Create a component in `src/pages/`. Register the path, label and component together in [App.tsx](src/App.tsx). Catalogue pages share the loader and navigation. Put routes that do not need data outside the catalogue group, like the not-found page. |
+| Add a page | Define its path, label and metadata in [pages.ts](src/constants/pages.ts), register the component in [App.tsx](src/App.tsx) and update [sitemap.xml](public/sitemap.xml). Catalogue pages share a loader. |
+| Change link previews | Vite builds a static HTML entry for each page from [index.html](index.html). Both pages share [social.png](public/social.png) (1200 × 630). The root URL points to Compare. |
 | Change scores | [Comparison](src/utils/calculations.ts) and [composition](src/utils/composition.ts) are pure functions. Keep labels and icons out of them. |
 | Change cards or search | `src/components/common/` owns shared controls, card headers and stats. Page-specific interactions live in `comparison/` and `compose/`. Selections reset on page change. |
 | Change the viewer or build a model | Both pages use the [shared viewer](src/components/preview/) and load Three.js on demand. See [model notes, references and limitations](docs/models.md). |

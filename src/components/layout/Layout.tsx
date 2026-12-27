@@ -1,15 +1,28 @@
-import { NavLink, Outlet } from 'react-router';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { pageMetadata, pages } from '@/constants/pages';
 import { cn } from '@/lib/utils';
 import { Footer } from './Footer';
 import { Logo } from './Logo';
 import { SocialLinks } from './SocialLinks';
 import { ThemeToggle } from './ThemeToggle';
 
-interface LayoutProps {
-  pages: { path: string; label: string }[];
-}
+export function Layout() {
+  const { pathname } = useLocation();
+  const { title, description, url, robots } = pageMetadata(pathname);
 
-export function Layout({ pages }: LayoutProps) {
+  // Keep the initial HTML tags in sync when switching pages without a reload.
+  useEffect(() => {
+    document.title = title;
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+    for (const [key, value] of Object.entries({ title, description, url, robots })) {
+      const selector = `meta[name="${key}"], meta[property="og:${key}"], meta[name="twitter:${key}"]`;
+      for (const tag of document.head.querySelectorAll<HTMLMetaElement>(selector)) {
+        tag.content = value;
+      }
+    }
+  }, [title, description, url, robots]);
+
   return (
     <div className="min-h-screen flex flex-col">
       <div className="container mx-auto px-4 py-4 flex-1 flex flex-col">
@@ -44,6 +57,7 @@ export function Layout({ pages }: LayoutProps) {
           </div>
         </header>
         <main className="flex-1 flex flex-col mt-4">
+          {robots !== 'noindex' && <h1 className="sr-only">{title}</h1>}
           <Outlet />
         </main>
       </div>
