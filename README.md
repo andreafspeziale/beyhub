@@ -18,6 +18,8 @@ Open the URL printed by Vite (normally http://localhost:5173). **Cmd/Ctrl + K** 
 
 On both pages, models start rotating automatically unless reduced motion is enabled. Drag with a mouse or finger, or focus a model and use the arrow keys. **Play/Pause** controls each model independently. **Reset** stops rotation and restores the initial view.
 
+[Vercel Web Analytics](https://vercel.com/docs/analytics) records page views only on Vercel production deployments. The redirect from `/` to `/compare` counts as one view. Local builds and preview deployments don't load the tracking script.
+
 ## Where to make a change
 
 | Change | Start here |

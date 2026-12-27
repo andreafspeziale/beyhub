@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/react';
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { pageMetadata, pages } from '@/constants/pages';
@@ -62,6 +63,9 @@ export function Layout() {
         </main>
       </div>
       <Footer />
+      {import.meta.env.VITE_VERCEL_ENV === 'production' && pathname !== '/' && (
+        <Analytics route={pathname} path={pathname} />
+      )}
     </div>
   );
 }
