@@ -4,10 +4,12 @@ BeyHub is a static React and TypeScript app. Follow the [Quickstart](README.md#q
 
 ## Making changes
 
-- Solve one problem per PR. Start with the simplest change that covers the whole user flow. Reuse existing code before adding abstractions or dependencies.
+- Before editing, identify the requested outcome, what must stay unchanged and how to verify both. Ask before expanding scope or changing an established product decision.
+- Solve one problem per PR. Choose the simplest change that covers the whole user flow. Reuse existing code before adding abstractions or dependencies.
 - Follow nearby patterns. Keep helpers private until another module needs them. Remove code, assets and dependencies made obsolete by your change, not unrelated files.
 - Keep Compare and Compose independent. Share controls and stats in [common](src/components/common/) and 3D behaviour in [preview](src/components/preview/). Don't hand-edit the shadcn primitives in `src/components/ui/`.
-- Document intent and non-obvious constraints. Link to the source of truth rather than copying scripts, file trees or configuration into prose.
+- Enforce rules in tests or configuration where possible. Link to the source of truth instead of duplicating it in prose.
+- Update or remove stale guidance in place. Add documentation only if you can name the mistake a reader would otherwise make. Keep user and contributor instructions in `README.md`, non-obvious project decisions here, and implementation notes and test results in the PR.
 
 ## Product decisions
 
@@ -27,6 +29,7 @@ BeyHub is a static React and TypeScript app. Follow the [Quickstart](README.md#q
 - Run `bun run check` before committing. It writes fixes, so review the diff. Use `bun test` for logic, catalogue and models, and `bun run build` for types and the production build.
 - For UI or model changes, run `bun run test:browser` (first time: `bun run browser:install`) and try the affected flow. Inspect changed models from multiple angles alongside an unchanged one. A passing test can't tell you whether they look consistent.
 - [CI](.github/workflows/test.yml) is the source of truth for required checks. Bombadil is advisory. Turn confirmed findings into deterministic regression tests rather than relying on a green rerun.
+- Before handoff, review the full diff, including new files. Drop your additions that don't serve the agreed outcome. Report what you verified and what remains untested.
 
 ## Git and releases
 
