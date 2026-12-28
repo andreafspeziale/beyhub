@@ -7,9 +7,11 @@ import { readCatalogue } from '../catalogue';
 
 const catalogue = readCatalogue();
 const models = new Map<string, Group>();
-// Clearance class, overall bit length, and projection below the ratchet (mm).
+// Source: https://kyoganken.sakura.ne.jp/beyx/weight1.htm
+// Blade clearance (circular gauge, not exact diameter), total and exposed bit length in mm.
 const dimensions: Record<string, [number, number, number]> = {
   impact_drake_9_60LR: [51, 28.7, 11.3],
+  // The Japanese Wyvern Hover blade and Needle bit are proxies for the Hasbro release.
   hover_wyvern_3_85N: [49, 29.4, 12.3],
   sword_dran_3_60F: [48.5, 29.7, 12.3],
   shinobi_shadow_1_80MN: [48.5, 29.7, 12.4],

@@ -1,0 +1,37 @@
+name: Suggest a Beyblade
+description: Request a Beyblade X combo for the catalogue.
+body:
+  - type: textarea
+    id: beyblade
+    attributes:
+      label: Catalogue entry (JSON)
+      description: |
+        Use the full Beyblade name as the issue title. Replace the example with one combo. Keep the same keys and leave out `model`.
+        For `type`, choose `Attack`, `Defense`, `Stamina` or `Balance`.
+      render: json
+      value: |
+        {
+          "id": "impact_drake_9_60LR",
+          "name": "Impact Drake 9-60LR",
+          "type": "Attack",
+          "bladeName": "Impact Drake",
+          "ratchetName": "9-60",
+          "bitName": "LR",
+          "blade": { "attack": 75, "defense": 25, "stamina": 10 },
+          "ratchet": { "attack": 13, "defense": 10, "stamina": 7, "height": 60 },
+          "bit": { "attack": 45, "defense": 5, "stamina": 15, "dash": 35, "burst": 80 }
+        }
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources for the stats
+      description: Where did you find the stats for each part? Share a link or attach a photo of the packaging.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 3D references (optional)
+      description: Share product links, photos or videos. Views of the Blade, Ratchet and Bit from above, below and the side are especially helpful.
